@@ -15,6 +15,10 @@
   let error = $state<string | null>(null);
   let rendererFailed = $state(false);
   let mount = $state<HTMLDivElement>();
+  const attribution = $derived(result?.attribution ?? (
+    result?.source === "lrclib" ? { name: "LRCLIB", url: "https://lrclib.net/" } : undefined
+  ));
+  const writers = $derived(result?.songwriters?.join(", "));
   function lyricParts(line: TrackLyrics["lines"][number]): LyricPart[] | undefined {
     if (!line.words?.length) return;
 
@@ -163,6 +167,16 @@
     <p role="status" class="grid min-h-0 flex-1 place-items-center px-2 text-sm text-muted-foreground">
       {result?.status === "instrumental" ? "Instrumental track" : error ? "" : "No lyrics available"}
     </p>
+  {/if}
+  {#if renderReady && !loading && (attribution || writers)}
+    <footer class="flex shrink-0 flex-wrap gap-x-3 gap-y-0.5 px-2 pb-1 pt-2 text-xs text-muted-foreground">
+      {#if attribution}
+        <span>Lyrics via <a class="underline underline-offset-2 hover:text-foreground" href={attribution.url} target="_blank" rel="noreferrer">{attribution.name}</a></span>
+      {/if}
+      {#if writers}
+        <span>Written by {writers}</span>
+      {/if}
+    </footer>
   {/if}
 </section>
 

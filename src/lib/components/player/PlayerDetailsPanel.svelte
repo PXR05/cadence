@@ -21,7 +21,7 @@
   import * as Carousel from "../ui/carousel";
   import type { CarouselAPI } from "../ui/carousel/context";
   import { Image } from "../ui/image";
-    import { splitArtistNames } from "$lib/utils/artists";
+  import { splitArtistNames } from "$lib/utils/artists";
 
   interface Props {
     onQueueOpen: () => void;
@@ -52,7 +52,9 @@
   let lyricsRenderReady = $state(false);
   let controlsElement = $state<HTMLDivElement>();
   let queueElement = $state<HTMLDivElement>();
-  const showLyrics = $derived(isLyricsOpen && (isPlayerOpen || isPanelAnimating));
+  const showLyrics = $derived(
+    isLyricsOpen && (isPlayerOpen || isPanelAnimating),
+  );
   let panelElement: HTMLDivElement | null = $state(null);
   let isOffline = $state(false);
 
@@ -71,10 +73,14 @@
         ...(controlsElement?.getAnimations?.({ subtree: true }) ?? []),
         ...(queueElement?.getAnimations?.() ?? []),
       ].filter(
-        (animation) => "transitionProperty" in animation &&
-          (animation.transitionProperty === "row-gap" || animation.transitionProperty === "grid-template-rows"),
+        (animation) =>
+          "transitionProperty" in animation &&
+          (animation.transitionProperty === "row-gap" ||
+            animation.transitionProperty === "grid-template-rows"),
       );
-      await Promise.allSettled(transitions.map((animation) => animation.finished));
+      await Promise.allSettled(
+        transitions.map((animation) => animation.finished),
+      );
       if (!cancelled) lyricsRenderReady = true;
     });
     return () => {
@@ -208,19 +214,28 @@
 {#snippet controls()}
   <div
     bind:this={controlsElement}
-    class="z-20 mt-auto mb-2 flex shrink-0 flex-col px-6 transition-[row-gap] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen ? 'gap-3' : 'gap-8'}"
-    style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
+    class="z-20 mt-auto mb-2 flex shrink-0 flex-col px-6 transition-[row-gap] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen
+      ? 'gap-3'
+      : 'gap-8'}"
+    style:transition-duration={appearanceStore.disableAnimations
+      ? "0ms"
+      : undefined}
   >
-    <div class="flex items-center gap-3 px-2">
+    <div class="flex items-start gap-3 px-2">
       <div class="min-w-0 flex-1">
-        <TrackInfo trackId={track?.id ?? ""} {title} {artists} />
+        <TrackInfo
+          openDialogOnClick={false}
+          trackId={track?.id ?? ""}
+          {title}
+          {artists}
+        />
       </div>
       <Button
         size="icon"
         variant="ghost"
         aria-label="Lyrics"
         aria-pressed={isLyricsOpen}
-        class="shrink-0 {isLyricsOpen ? 'bg-foreground/15' : ''}"
+        class="shrink-0 {isLyricsOpen ? 'bg-foreground/15' : 'text-muted-foreground'}"
         onclick={() => (isLyricsOpen = !isLyricsOpen)}
       >
         <Music class="size-5" />
@@ -228,8 +243,12 @@
     </div>
 
     <div
-      class="flex flex-col transition-[row-gap] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen ? 'gap-4' : 'gap-14'}"
-      style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
+      class="flex flex-col transition-[row-gap] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen
+        ? 'gap-4'
+        : 'gap-14'}"
+      style:transition-duration={appearanceStore.disableAnimations
+        ? "0ms"
+        : undefined}
     >
       <div class="px-2">
         <ProgressBar
@@ -315,7 +334,8 @@
         variant="ghost"
         aria-label="Track menu"
         class="transition-opacity hover:opacity-90 cursor-pointer"
-        onclick={() => track && trackMenuStore.open(track, isOffline, refreshOfflineStatus)}
+        onclick={() =>
+          track && trackMenuStore.open(track, isOffline, refreshOfflineStatus)}
       >
         <EllipsisIcon class="size-5" />
       </Button>
@@ -323,18 +343,25 @@
 
     {#if track}
       <div class="flex min-h-0 flex-1 flex-col justify-between gap-4">
-        <div class="relative z-20 flex min-h-0 flex-1 flex-col justify-center overflow-hidden">
+        <div
+          class="relative z-20 flex min-h-0 flex-1 flex-col justify-center overflow-hidden"
+        >
           <div
             class="absolute inset-0 flex flex-col justify-center transition-opacity duration-300 ease-out motion-reduce:transition-none"
             class:opacity-0={isLyricsOpen}
             inert={isLyricsOpen}
-            style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
+            style:transition-duration={appearanceStore.disableAnimations
+              ? "0ms"
+              : undefined}
           >
             {@render coverCarousel()}
           </div>
           {#if showLyrics}
             <div class="min-h-0 flex-1 px-6">
-              <PlayerLyrics trackId={track.id} renderReady={lyricsRenderReady} />
+              <PlayerLyrics
+                trackId={track.id}
+                renderReady={lyricsRenderReady}
+              />
             </div>
           {/if}
         </div>
@@ -345,8 +372,12 @@
     <div
       bind:this={queueElement}
       inert={isLyricsOpen}
-      class="z-20 grid shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}"
-      style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
+      class="z-20 grid shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen
+        ? 'grid-rows-[0fr] opacity-0'
+        : 'grid-rows-[1fr] opacity-100'}"
+      style:transition-duration={appearanceStore.disableAnimations
+        ? "0ms"
+        : undefined}
     >
       <div
         class="min-h-0 overflow-hidden"

@@ -14,6 +14,8 @@ const lyricsSchema = v.object({
     ...timedText,
     words: v.optional(v.array(v.object(timedText))),
   })),
+  source: v.optional(v.nullable(v.string())),
+  songwriters: v.optional(v.array(v.string())),
   attribution: v.optional(v.object({
     name: v.string(),
     url: v.pipe(v.string(), v.url(), v.startsWith("https://")),
@@ -38,7 +40,7 @@ export function onTrackLyricsRefreshed(id: string, listener: RefreshListener) {
 }
 
 export async function refreshTrackLyrics(id: string) {
-  const lyrics = await fetchTrackLyrics(id, true, AbortSignal.timeout(20_000));
+  const lyrics = await fetchTrackLyrics(id, true, AbortSignal.timeout(35_000));
   if (lyrics.status !== "unavailable") {
     for (const listener of refreshListeners.get(id) ?? []) listener(lyrics);
   }
