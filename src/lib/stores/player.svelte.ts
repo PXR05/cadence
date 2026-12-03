@@ -252,6 +252,12 @@ class PlayerState {
     this.persistedState.currentTime = value;
   }
 
+  get playbackPosition() {
+    return this.shouldUseNativePlayback()
+      ? this.currentTime
+      : this.playerRef?.currentTime ?? this.currentTime;
+  }
+
   get progress() {
     return this.duration ? this.currentTime / this.duration : 0;
   }

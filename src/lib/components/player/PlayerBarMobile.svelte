@@ -328,6 +328,7 @@
       '[role="progressbar"]',
       'input[type="range"]',
       ".touch-none",
+      "[data-lyrics-scroll]",
     ].join(",");
 
     return target.closest(interactiveSelectors) !== null;
@@ -636,6 +637,7 @@
     >
       <PlayerDetailsPanel
         {onQueueOpen}
+        isPlayerOpen={panelState.isOpen}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}

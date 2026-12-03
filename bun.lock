@@ -5,6 +5,7 @@
     "": {
       "name": "cadence",
       "dependencies": {
+        "@braccato/core": "1.22.0",
         "@tanstack/svelte-virtual": "^3.13.23",
         "color.js": "^1.2.0",
         "colorjs.io": "^0.6.1",
@@ -44,6 +45,10 @@
     },
   },
   "packages": {
+    "@braccato/core": ["@braccato/core@1.22.0", "", { "dependencies": { "@braccato/types": "^1.1.0" } }, "sha512-az3MnvS+OgHQ9UjkOat1aho09fOQYsYY+uQeZZHzRP2H5kqu6xkgb2v8Bq0BMJ/fLB1wXAxZtslb+diIzLJF7w=="],
+
+    "@braccato/types": ["@braccato/types@1.1.0", "", {}, "sha512-HqGnKB/nb0usTGfh7xQMRAV/sOrU4wPRHXONDGgDDmoBBJjl4vgedkvZ7QYERVhzYdarOSleLjXJf8Jir4qCdA=="],
+
     "@cloudflare/kv-asset-handler": ["@cloudflare/kv-asset-handler@0.4.2", "", {}, "sha512-SIOD2DxrRRwQ+jgzlXCqoEFiKOFqaPjhnNTGKXSRLvp1HiOvapLaFG2kEr9dYQTYe8rKrd9uvDUzmAITeNyaHQ=="],
 
     "@cloudflare/unenv-preset": ["@cloudflare/unenv-preset@2.16.0", "", { "peerDependencies": { "unenv": "2.0.0-rc.24", "workerd": "1.20260301.1 || ~1.20260302.1 || ~1.20260303.1 || ~1.20260304.1 || >1.20260305.0 <2.0.0-0" }, "optionalPeers": ["workerd"] }, "sha512-8ovsRpwzPoEqPUzoErAYVv8l3FMZNeBVQfJTvtzP4AgLSRGZISRfuChFxHWUQd3n6cnrwkuTGxT+2cGo8EsyYg=="],

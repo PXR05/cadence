@@ -7,6 +7,7 @@
     getStreamUrl,
   } from "$lib/backend/services/media";
   import { playerStore } from "$lib/stores/player.svelte";
+  import { refreshTrackLyrics } from "$lib/backend/services/lyrics";
   import { downloadStore } from "$lib/stores/download.svelte";
   import { useDialogState, useMenuDialogState } from "$lib/hooks";
   import { ManagePlaylistsDialog } from "../playlists";
@@ -22,6 +23,7 @@
     Trash2 as Trash2Icon,
     ListX as ListXIcon,
     Info as InfoIcon,
+    RefreshCw as RefreshIcon,
   } from "@lucide/svelte";
   import { toast } from "svelte-sonner";
   import { page } from "$app/state";
@@ -87,6 +89,19 @@
     playerStore.addToQueue(track);
     toast.success("Added to queue");
     handleClose();
+  }
+
+  async function handleRefreshLyrics() {
+    if (!track) return;
+    const id = track.id;
+    handleClose();
+    try {
+      const lyrics = await refreshTrackLyrics(id);
+      if (lyrics.status === "unavailable") toast.info("No updated lyrics found");
+      else toast.success("Lyrics refreshed");
+    } catch {
+      toast.error("Couldn’t refresh lyrics");
+    }
   }
 
   function handleDownload() {
@@ -225,6 +240,12 @@
         label: "Track Info",
         icon: InfoIcon,
         onClick: handleOpenTrackInfo,
+      },
+      {
+        key: "refresh-lyrics",
+        label: "Refresh Lyrics",
+        icon: RefreshIcon,
+        onClick: handleRefreshLyrics,
       },
       {
         key: "remove-from-playlist",

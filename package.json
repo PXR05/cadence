@@ -39,6 +39,7 @@
     "vite": "^8.0.8"
   },
   "dependencies": {
+    "@braccato/core": "1.22.0",
     "@tanstack/svelte-virtual": "^3.13.23",
     "color.js": "^1.2.0",
     "colorjs.io": "^0.6.1",

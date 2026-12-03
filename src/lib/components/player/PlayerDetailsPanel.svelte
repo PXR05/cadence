@@ -2,6 +2,7 @@
   import { downloadStore } from "$lib/stores/download.svelte";
   import { getTrackImageUrl as getImageUrl } from "$lib/backend/services/media";
   import { playerStore } from "$lib/stores/player.svelte";
+  import { appearanceStore } from "$lib/stores/appearance.svelte";
   import { trackInfoDialogStore } from "$lib/stores/trackInfoDialog.svelte";
   import { trackMenuStore } from "$lib/stores/trackMenu.svelte";
   import { shouldLoadItem } from "$lib/utils/queue";
@@ -9,9 +10,11 @@
     ChevronDown as ChevronDownIcon,
     ChevronUp as ChevronUpIcon,
     Ellipsis as EllipsisIcon,
+    Music,
   } from "@lucide/svelte";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { PlaybackControls, ProgressBar } from ".";
+  import PlayerLyrics from "./PlayerLyrics.svelte";
   import TrackInfo from "../tracks/TrackInfo.svelte";
   import { ManagePlaylistsDialog } from "../playlists";
   import { Button } from "../ui/button";
@@ -22,6 +25,7 @@
 
   interface Props {
     onQueueOpen: () => void;
+    isPlayerOpen: boolean;
     onTouchStart?: (e: TouchEvent) => void;
     onTouchMove?: (e: TouchEvent) => void;
     onTouchEnd?: (e: TouchEvent) => void;
@@ -31,6 +35,7 @@
 
   let {
     onQueueOpen,
+    isPlayerOpen,
     onTouchStart,
     onTouchMove,
     onTouchEnd,
@@ -43,12 +48,39 @@
   const artists = $derived(splitArtistNames(track?.metadata?.artist));
 
   let managePlaylistsDialogOpen = $state(false);
+  let isLyricsOpen = $state(false);
+  let lyricsRenderReady = $state(false);
+  let controlsElement = $state<HTMLDivElement>();
+  let queueElement = $state<HTMLDivElement>();
+  const showLyrics = $derived(isLyricsOpen && (isPlayerOpen || isPanelAnimating));
   let panelElement: HTMLDivElement | null = $state(null);
   let isOffline = $state(false);
 
   let swipeStartY = $state(0);
   let isSwiping = $state(false);
   const SWIPE_THRESHOLD = 50;
+
+  $effect(() => {
+    lyricsRenderReady = false;
+    if (!showLyrics) return;
+
+    let cancelled = false;
+    void tick().then(async () => {
+      if (cancelled) return;
+      const transitions = [
+        ...(controlsElement?.getAnimations?.({ subtree: true }) ?? []),
+        ...(queueElement?.getAnimations?.() ?? []),
+      ].filter(
+        (animation) => "transitionProperty" in animation &&
+          (animation.transitionProperty === "row-gap" || animation.transitionProperty === "grid-template-rows"),
+      );
+      await Promise.allSettled(transitions.map((animation) => animation.finished));
+      if (!cancelled) lyricsRenderReady = true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  });
 
   function handleSwipeStart(e: TouchEvent | MouseEvent) {
     const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
@@ -174,12 +206,31 @@
 {/snippet}
 
 {#snippet controls()}
-  <div class="flex flex-col gap-8 px-6 mt-auto mb-2 z-20">
-    <div class="px-2">
-      <TrackInfo trackId={track?.id ?? ""} {title} {artists} />
+  <div
+    bind:this={controlsElement}
+    class="z-20 mt-auto mb-2 flex shrink-0 flex-col px-6 transition-[row-gap] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen ? 'gap-3' : 'gap-8'}"
+    style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
+  >
+    <div class="flex items-center gap-3 px-2">
+      <div class="min-w-0 flex-1">
+        <TrackInfo trackId={track?.id ?? ""} {title} {artists} />
+      </div>
+      <Button
+        size="icon"
+        variant="ghost"
+        aria-label="Lyrics"
+        aria-pressed={isLyricsOpen}
+        class="shrink-0 {isLyricsOpen ? 'bg-foreground/15' : ''}"
+        onclick={() => (isLyricsOpen = !isLyricsOpen)}
+      >
+        <Music class="size-5" />
+      </Button>
     </div>
 
-    <div class="flex flex-col gap-14">
+    <div
+      class="flex flex-col transition-[row-gap] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen ? 'gap-4' : 'gap-14'}"
+      style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
+    >
       <div class="px-2">
         <ProgressBar
           monochrome
@@ -262,44 +313,63 @@
       <Button
         size="icon"
         variant="ghost"
+        aria-label="Track menu"
         class="transition-opacity hover:opacity-90 cursor-pointer"
-        onclick={() =>
-          track
-            ? trackMenuStore.open(track, isOffline, refreshOfflineStatus)
-            : {}}
+        onclick={() => track && trackMenuStore.open(track, isOffline, refreshOfflineStatus)}
       >
         <EllipsisIcon class="size-5" />
       </Button>
     </div>
 
     {#if track}
-      <div class="flex-1 flex flex-col justify-between gap-4">
-        {@render coverCarousel()}
+      <div class="flex min-h-0 flex-1 flex-col justify-between gap-4">
+        <div class="relative z-20 flex min-h-0 flex-1 flex-col justify-center overflow-hidden">
+          <div
+            class="absolute inset-0 flex flex-col justify-center transition-opacity duration-300 ease-out motion-reduce:transition-none"
+            class:opacity-0={isLyricsOpen}
+            inert={isLyricsOpen}
+            style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
+          >
+            {@render coverCarousel()}
+          </div>
+          {#if showLyrics}
+            <div class="min-h-0 flex-1 px-6">
+              <PlayerLyrics trackId={track.id} renderReady={lyricsRenderReady} />
+            </div>
+          {/if}
+        </div>
         {@render controls()}
       </div>
     {/if}
 
     <div
-      class="z-20"
-      role="presentation"
-      ontouchstart={handleSwipeStart}
-      ontouchend={handleSwipeEnd}
-      onmousedown={handleSwipeStart}
-      onmouseup={handleSwipeEnd}
+      bind:this={queueElement}
+      inert={isLyricsOpen}
+      class="z-20 grid shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none {isLyricsOpen ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}"
+      style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
     >
-      <Button
-        variant="ghost"
-        onclick={onQueueOpen}
-        class="hover:bg-transparent! w-full h-full py-6 flex-col items-center justify-center gap-1 bg-transparent"
+      <div
+        class="min-h-0 overflow-hidden"
+        role="presentation"
+        ontouchstart={handleSwipeStart}
+        ontouchend={handleSwipeEnd}
+        onmousedown={handleSwipeStart}
+        onmouseup={handleSwipeEnd}
       >
-        <ChevronUpIcon size={24} />
+        <Button
+          variant="ghost"
+          onclick={onQueueOpen}
+          class="hover:bg-transparent! w-full h-full py-6 flex-col items-center justify-center gap-1 bg-transparent"
+        >
+          <ChevronUpIcon size={24} />
 
-        <span class="text-muted-foreground">
-          {playerStore.queueLength} track{playerStore.queueLength !== 1
-            ? "s"
-            : ""} in queue
-        </span>
-      </Button>
+          <span class="text-muted-foreground">
+            {playerStore.queueLength} track{playerStore.queueLength !== 1
+              ? "s"
+              : ""} in queue
+          </span>
+        </Button>
+      </div>
     </div>
   </div>
 </div>

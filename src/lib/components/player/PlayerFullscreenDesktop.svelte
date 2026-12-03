@@ -12,6 +12,7 @@
     ListMusic as ListMusicIcon,
     Loader as LoaderIcon,
     Minimize2 as Minimize2Icon,
+    Music,
     Pause as PauseIcon,
     Play as PlayIcon,
     Repeat as RepeatIcon,
@@ -26,7 +27,8 @@
   import { VirtualScroll } from "../ui/virtual-scroll";
   import { formatTime } from "$lib/utils/format";
   import VolumeControl from "./VolumeControl.svelte";
-    import { splitArtistNames } from "$lib/utils/artists";
+  import PlayerLyrics from "./PlayerLyrics.svelte";
+  import { splitArtistNames } from "$lib/utils/artists";
 
   interface Props {
     onClose: () => void;
@@ -34,7 +36,8 @@
 
   let { onClose }: Props = $props();
 
-  let isQueueOpen = $state(false);
+  let sidePanel = $state<"queue" | "lyrics" | null>(null);
+  const isQueueOpen = $derived(sidePanel === "queue");
   let isControlsVisible = $state(true);
   let isHoveringControls = $state(false);
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -91,7 +94,12 @@
     openCarouselTrackMenu(queueTrack);
   }
 
+  function toggleSidePanel(panel: "queue" | "lyrics") {
+    sidePanel = sidePanel === panel ? null : panel;
+  }
+
   function handleKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented) return;
     showControlsAndResetTimer();
 
     const active = document.activeElement;
@@ -104,17 +112,18 @@
 
     if (e.key === "Escape") {
       e.preventDefault();
-      if (isQueueOpen) {
-        isQueueOpen = false;
+      if (sidePanel) {
+        sidePanel = null;
       } else {
         onClose();
       }
     } else if (e.key === " " || e.code === "Space") {
+      if (active?.closest("button, a, [role='button']")) return;
       e.preventDefault();
       playerStore.togglePlayPause();
     } else if (e.key === "q" || e.key === "Q") {
       e.preventDefault();
-      isQueueOpen = !isQueueOpen;
+      toggleSidePanel("queue");
     } else if (e.key === "s" || e.key === "S") {
       e.preventDefault();
       playerStore.isShuffled = !playerStore.isShuffled;
@@ -255,7 +264,22 @@
       <Button
         variant="ghost"
         size="icon"
-        onclick={() => (isQueueOpen = !isQueueOpen)}
+        onclick={() => toggleSidePanel("lyrics")}
+        disabled={!track}
+        class="size-10 rounded-full transition-all cursor-pointer
+          {sidePanel === 'lyrics'
+          ? 'bg-foreground/20!'
+          : 'hover:bg-foreground/20!'}"
+        aria-label="Lyrics"
+        aria-pressed={sidePanel === "lyrics"}
+      >
+        <Music size={20} />
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon"
+        onclick={() => toggleSidePanel("queue")}
         class="size-10 rounded-full transition-all cursor-pointer
         {isQueueOpen
           ? 'bg-foreground/20! backdrop-blur-md hover:bg-foreground/30!'
@@ -271,8 +295,9 @@
     class="relative z-20 flex-1 flex items-center justify-center min-h-0 overflow-hidden size-full p-8"
   >
     <div
-      class="w-[min(460px,46vh,46vw)] shrink-0 flex flex-col items-center justify-center min-w-0 h-full max-h-full py-4 transition-transform duration-200 ease-out will-change-transform
-      {isQueueOpen ? '-translate-x-48 lg:-translate-x-56' : 'translate-x-0'}"
+      class="w-[min(460px,46vh,46vw)] shrink-0 flex flex-col items-center justify-center min-w-0 h-full max-h-full py-4 transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none"
+      style:transform={sidePanel ? "translateX(-25vw)" : "translateX(0)"}
+      style:transition-duration={appearanceStore.disableAnimations ? "0ms" : undefined}
     >
       <div class="w-full shrink-0 flex items-center justify-center">
         <Carousel.Root
@@ -315,10 +340,14 @@
                       >
                         <div class="h-6"></div>
 
-                        <div class="flex items-center justify-center pointer-events-auto">
+                        <div
+                          class="flex items-center justify-center pointer-events-auto"
+                        >
                           <div
                             class="size-16 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-xs border border-white/15 flex items-center justify-center text-white transition-transform duration-200 group-hover:scale-105
-                            {playerStore.isBuffering ? 'opacity-50 pointer-events-none' : ''}"
+                            {playerStore.isBuffering
+                              ? 'opacity-50 pointer-events-none'
+                              : ''}"
                           >
                             {#if playerStore.isBuffering}
                               <LoaderIcon size={30} class="animate-spin" />
@@ -398,8 +427,17 @@
       </div>
     </div>
 
+    {#if sidePanel === "lyrics" && track}
+      <aside
+        class="absolute left-1/2 right-8 lg:right-16 top-6 bottom-16 max-w-[50vw] min-h-0 overflow-hidden"
+      >
+        <PlayerLyrics trackId={track.id} />
+      </aside>
+    {/if}
+
     <aside
-      class="absolute right-8 lg:right-16 top-20 bottom-8 w-96 lg:w-md flex flex-col overflow-hidden py-4 my-auto transition-all duration-200 ease-out will-change-[opacity,transform]
+      class="absolute left-1/2 right-8 lg:right-16 top-20 bottom-16 max-w-[50vw] flex flex-col overflow-hidden py-4 my-auto transition-all
+    duration-200 ease-out will-change-[opacity,transform]
       {isQueueOpen
         ? 'opacity-100 translate-x-0 pointer-events-auto'
         : 'opacity-0 translate-x-12 pointer-events-none'}"
@@ -411,13 +449,14 @@
       role="region"
       aria-label="Now playing queue"
       aria-hidden={!isQueueOpen}
+      inert={!isQueueOpen}
     >
       <div class="flex-1 min-h-0 relative w-full" style={queueMaskStyle()}>
         <VirtualScroll
           bind:this={virtualScroll}
           items={playerStore.trackQueue}
           rowHeight={ROW_HEIGHT}
-          class="h-full overscroll-contain"
+          class="h-full overscroll-contain hide-scrollbar"
           topOffset={4}
           leftPadding={4}
           rightPadding={4}
