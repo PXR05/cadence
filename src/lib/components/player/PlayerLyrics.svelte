@@ -1,6 +1,10 @@
 <script lang="ts">
   import { Music } from "@lucide/svelte";
-  import type { Lyric, LyricPart } from "@braccato/core";
+  import {
+    resetPlaybackClock,
+    type Lyric,
+    type LyricPart,
+  } from "@braccato/core";
   import "@braccato/core/styles/variables.css";
   import "@braccato/core/styles/lyrics.css";
   import "@braccato/core/styles/instrumental.css";
@@ -124,6 +128,7 @@
   $effect(() => {
     const id = trackId;
     const request = new AbortController();
+    resetPlaybackClock();
     result = null;
     rendererFailed = false;
     loading = true;

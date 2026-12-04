@@ -253,9 +253,10 @@ class PlayerState {
   }
 
   get playbackPosition() {
-    return this.shouldUseNativePlayback()
-      ? this.currentTime
-      : this.playerRef?.currentTime ?? this.currentTime;
+    if (this.shouldUseNativePlayback() || this.isWebSourceChanging) {
+      return this.currentTime;
+    }
+    return this.playerRef?.currentTime ?? this.currentTime;
   }
 
   get progress() {
