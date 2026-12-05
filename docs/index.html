@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0b">
+  <title>Cadence - a web player for AudioStream</title>
+  <meta name="description"
+    content="Cadence is a self-hosted web player for AudioStream, with library search, playlists, song radio, synced lyrics, offline playback, and a ten-band parametric EQ.">
+  <link rel="canonical" href="https://pxr05.github.io/cadence/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pxr05.github.io/cadence/">
+  <meta property="og:title" content="Cadence - a web player for AudioStream">
+  <meta property="og:description"
+    content="Self-hosted web player for AudioStream. Search, playlists, radio, synced lyrics, offline playback, and a ten-band EQ.">
+  <meta property="og:image" content="https://pxr05.github.io/cadence/icon-512x512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Cadence - a web player for AudioStream">
+  <meta name="twitter:description"
+    content="Self-hosted web player for AudioStream. Search, playlists, radio, synced lyrics, offline playback, and a ten-band EQ.">
+  <meta name="twitter:image" content="https://pxr05.github.io/cadence/icon-512x512.png">
+
+  <link rel="icon" type="image/png" sizes="96x96" href="./favicon-96x96.png">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.cdnfonts.com">
+  <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/satoshi">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-diamond" viewBox="0 0 24 24" fill="currentColor">
+      <path
+        d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z" />
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+      stroke-linejoin="round">
+      <rect width="12" height="12" x="8" y="8" rx="2" />
+      <path d="M4 16V6a2 2 0 0 1 2-2h10" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+      stroke-linejoin="round">
+      <path d="M20 6 9 17l-5-5" />
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </symbol>
+  </svg>
+
+  <header class="site-head">
+    <div class="wrap head-row">
+      <a class="brand" href="#top" aria-label="Cadence">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <use href="#i-diamond" />
+        </svg>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="https://cadence-pxr.pages.dev/" target="_blank" rel="noopener noreferrer">Demo</a>
+        <a href="#deploy">Deploy</a>
+        <a href="https://github.com/PXR05/cadence" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero">
+      <div class="hero-copy">
+        <h1>Cadence</h1>
+        <p class="lead">
+          A self-hosted web player for AudioStream, with library search, playlists, radio,
+          synced lyrics, offline playback, and parametric EQ.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="https://cadence-pxr.pages.dev/" target="_blank" rel="noopener noreferrer">
+            Live demo
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#i-external" />
+            </svg>
+          </a>
+          <a class="button" href="https://github.com/PXR05/cadence" target="_blank" rel="noopener noreferrer">
+            View source
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#i-external" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="quickstart">
+        <div class="quickstart-head">
+          <span class="quickstart-label">Quickstart</span>
+          <button class="copy" type="button" data-copy="#cmd-quick" aria-label="Copy quickstart commands">
+            <svg class="copy-icon" viewBox="0 0 24 24">
+              <use href="#i-copy" />
+            </svg>
+            <svg class="check-icon" viewBox="0 0 24 24">
+              <use href="#i-check" />
+            </svg>
+          </button>
+        </div>
+        <pre><code id="cmd-quick">curl -fsSL https://github.com/<wbr>PXR05/cadence/raw/main/<wbr>install.sh <span
+              class="cmd-tail">| sh</span></code></pre>
+        <p class="quickstart-note">
+          More options under <a href="#deploy">Deploy</a>.
+        </p>
+      </div>
+
+      <div class="hero-shot">
+        <picture class="glow" aria-hidden="true">
+          <source media="(max-width: 760px)" srcset="./app-mobile.webp">
+          <img src="./app-desktop.webp" alt="" loading="lazy" decoding="async">
+        </picture>
+        <picture class="frame">
+          <source media="(max-width: 760px)" srcset="./app-mobile.webp">
+          <img src="./app-desktop.webp" width="1920" height="1296" loading="lazy" decoding="async"
+            alt="The Cadence player with album art, synced lyrics, and playback controls.">
+        </picture>
+      </div>
+    </section>
+
+    <section class="wrap section" id="features">
+      <h2>Features</h2>
+      <div class="features">
+        <div class="feature">
+          <h3>Library</h3>
+          <p>Search the library, or search YouTube and TIDAL to import tracks. Browse artists and albums.</p>
+        </div>
+        <div class="feature">
+          <h3>Playlists</h3>
+          <p>Create, rename, reorder, and set cover art. Add tracks from the library, search, or the player.</p>
+        </div>
+        <div class="feature">
+          <h3>Radio</h3>
+          <p>Start from any track and get a similarity-ranked queue you can reorder, clear, or extend.</p>
+        </div>
+        <div class="feature">
+          <h3>Lyrics</h3>
+          <p>Word-level synced lyrics in the full-screen player, with plain text when timings are missing.</p>
+        </div>
+        <div class="feature">
+          <h3>Offline</h3>
+          <p>Save tracks and playlists to IndexedDB. The installed PWA keeps playing without a network.</p>
+        </div>
+        <div class="feature">
+          <h3>Equalizer</h3>
+          <p>Ten bands with eight filter types, pre-amp, saved presets, and a bypass that removes all processing.</p>
+        </div>
+        <div class="feature">
+          <h3>Users</h3>
+          <p>Separate accounts with an admin role. Sessions use cookies or bearer tokens.</p>
+        </div>
+        <div class="feature">
+          <h3>Backend</h3>
+          <p>Switch AudioStream servers at runtime from the sign-in screen or Settings → Backend URL.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="deploy">
+      <h2>Deploy</h2>
+
+      <div class="steps">
+        <div class="step">
+          <h3>Run the installer</h3>
+          <div class="code">
+            <pre><code id="cmd-install">curl -fsSL https://raw.githubusercontent.com/PXR05/cadence/main/install.sh | sh</code></pre>
+            <button class="copy" type="button" data-copy="#cmd-install" aria-label="Copy installer command">
+              <svg class="copy-icon" viewBox="0 0 24 24">
+                <use href="#i-copy" />
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24">
+                <use href="#i-check" />
+              </svg>
+            </button>
+          </div>
+          <p>
+            The installer asks for a directory, protocol, and domain, writes the files, and
+            starts the stack. <br> 
+            Defaults to <code>~/cadence</code> and
+            <code>http://localhost:6128</code>.
+          </p>
+        </div>
+      </div>
+
+      <h3 class="subhead">Manual setup</h3>
+
+      <div class="steps">
+        <div class="step">
+          <h3><span>1</span> Download the compose and env files</h3>
+          <div class="code">
+            <pre><code id="cmd-files">wget https://raw.githubusercontent.com/PXR05/cadence/main/compose.yaml
+wget https://raw.githubusercontent.com/PXR05/cadence/main/.env.example -O .env</code></pre>
+            <button class="copy" type="button" data-copy="#cmd-files" aria-label="Copy download commands">
+              <svg class="copy-icon" viewBox="0 0 24 24">
+                <use href="#i-copy" />
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24">
+                <use href="#i-check" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="step">
+          <h3><span>2</span> Set the origin</h3>
+          <div class="code">
+            <pre><code id="cmd-env">PROTOCOL=http
+DOMAIN=localhost</code></pre>
+            <button class="copy" type="button" data-copy="#cmd-env" aria-label="Copy environment values">
+              <svg class="copy-icon" viewBox="0 0 24 24">
+                <use href="#i-copy" />
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24">
+                <use href="#i-check" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="step">
+          <h3><span>3</span> Start it</h3>
+          <div class="code">
+            <pre><code id="cmd-up">docker compose up -d</code></pre>
+            <button class="copy" type="button" data-copy="#cmd-up" aria-label="Copy start command">
+              <svg class="copy-icon" viewBox="0 0 24 24">
+                <use href="#i-copy" />
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24">
+                <use href="#i-check" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="note">
+        Open <a href="http://localhost:6128"><code>http://localhost:6128</code></a>. <br>
+        The image points at <code>https://audiostream.pxr.dpdns.org</code> by default. <br> 
+        Change it from the server button on the sign-in screen or Settings → Backend URL.
+      </p>
+
+      <div class="source-build">
+        <h3>Build from source</h3>
+        <div class="code">
+          <pre><code id="cmd-local">cp .env.example .env
+docker compose -f compose.local.yaml up -d --build</code></pre>
+          <button class="copy" type="button" data-copy="#cmd-local" aria-label="Copy local build commands">
+            <svg class="copy-icon" viewBox="0 0 24 24">
+              <use href="#i-copy" />
+            </svg>
+            <svg class="check-icon" viewBox="0 0 24 24">
+              <use href="#i-check" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-row">
+      <span class="foot-brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <use href="#i-diamond" />
+        </svg>
+        Cadence
+      </span>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="https://cadence-pxr.pages.dev/" target="_blank" rel="noopener noreferrer">Demo</a>
+        <a href="https://github.com/PXR05/cadence" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/PXR05/audiostream" target="_blank" rel="noopener noreferrer">AudioStream</a>
+        <a href="https://github.com/PXR05/cadence/pkgs/container/cadence" target="_blank"
+          rel="noopener noreferrer">Container image</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+
+</html>

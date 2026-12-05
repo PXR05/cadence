@@ -4,7 +4,37 @@ Cadence is a SvelteKit web music player that works with [AudioStream](https://gi
 
 ## Deployment
 
-If you only want to deploy and run the app, start with just the compose and env files.
+### Installer
+
+The quickest path is the guided installer. It downloads the deployment files,
+asks for a directory, protocol, and domain, then starts the stack.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/PXR05/cadence/main/install.sh | sh
+```
+
+It defaults to `~/cadence` and `http://localhost:6128`. To skip the questions:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/PXR05/cadence/main/install.sh | sh -s -- --yes
+```
+
+Options can be combined after `sh -s --`:
+
+| Option | Description |
+| --- | --- |
+| `--dir PATH` | Deployment directory (default `~/cadence`) |
+| `--protocol http\|https` | Origin protocol (default `http`) |
+| `--domain HOST` | Hostname or `host:port` (default `localhost`) |
+| `--yes` | Use defaults without asking |
+| `--dry-run` | Print the plan without writing files or starting Docker |
+
+The installer requires Docker and the Compose plugin. For `https` it assumes a
+reverse proxy forwards to `http://127.0.0.1:6128`.
+
+### Manual setup
+
+If you would rather do it by hand:
 
 1. Download deployment files:
 
@@ -26,7 +56,7 @@ If you only want to deploy and run the app, start with just the compose and env 
 4. Open the app:
    - `http://localhost:6128` (default port mapping from `compose.yaml`)
 
-This deploy path uses the prebuilt image from GHCR (`ghcr.io/pxr05/cadence:latest`).
+Both paths use the prebuilt image from GHCR (`ghcr.io/pxr05/cadence:latest`).
 
 ## Run Locally From This Repository
 
@@ -88,5 +118,6 @@ boundary rules.
 
 ## Compose Files
 
+- `install.sh`: guided Docker deployment used by the one-line installer
 - `compose.yaml`: production-style deployment using `ghcr.io/pxr05/cadence:latest`
 - `compose.local.yaml`: builds image from local source and runs it with Docker Compose
