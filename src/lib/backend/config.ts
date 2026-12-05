@@ -1,4 +1,5 @@
 import type { BackendConfig } from "./types";
+import { demoMode } from "./demo-mode";
 
 /**
  * Change routes and capabilities here to match an AudioStream-compatible
@@ -15,43 +16,43 @@ export const backendConfig: BackendConfig = {
   },
   capabilities: {
     auth: {
-      enabled: true,
-      registration: true,
-      passwordChange: true,
-      userManagement: true,
+      enabled: !demoMode,
+      registration: !demoMode,
+      passwordChange: !demoMode,
+      userManagement: !demoMode,
     },
     library: {
       enabled: true,
       search: true,
       suggestions: true,
       random: true,
-      radio: true,
-      delete: true,
+      radio: !demoMode,
+      delete: !demoMode,
     },
     playlists: {
       enabled: true,
-      create: true,
-      edit: true,
-      delete: true,
-      manageItems: true,
-      reorder: true,
+      create: !demoMode,
+      edit: !demoMode,
+      delete: !demoMode,
+      manageItems: !demoMode,
+      reorder: !demoMode,
     },
     media: {
       streaming: true,
       images: true,
-      streamTickets: true,
+      streamTickets: !demoMode,
     },
     uploads: {
-      file: true,
+      file: !demoMode,
       fileRequiresAdmin: true,
-      remote: true,
+      remote: !demoMode,
     },
-    offline: true,
-    settingsSync: true,
-    backendUrlSelection: true,
+    offline: !demoMode,
+    settingsSync: !demoMode,
+    backendUrlSelection: !demoMode,
     remoteProviders: {
-      youtube: { search: true, import: true },
-      tidal: { search: true, import: true },
+      youtube: { search: !demoMode, import: !demoMode },
+      tidal: { search: !demoMode, import: !demoMode },
     },
   },
   routes: {

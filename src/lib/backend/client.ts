@@ -1,4 +1,5 @@
 import { backendConfig } from "./config";
+import { demoMode } from "./demo-mode";
 import { buildBackendUrl } from "./runtime.svelte";
 
 let sessionProvider: () => string | null = () => null;
@@ -37,6 +38,12 @@ export async function backendRequest(
   path: string,
   options: BackendRequestOptions = {},
 ): Promise<Response> {
+  if (demoMode) {
+    const { demoRequest } = await import("./demo/request");
+    options.signal?.throwIfAborted();
+    return demoRequest(path, options.method ?? "GET");
+  }
+
   const { authenticated = true, ...init } = options;
   return fetch(buildBackendUrl(path), {
     ...init,

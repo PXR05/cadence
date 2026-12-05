@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { demoMode } from "$lib/backend/demo-mode";
 
 export interface PlayHistoryEntry {
   id?: number;
@@ -11,7 +12,7 @@ class HistoryDatabase extends Dexie {
   playHistory!: Table<PlayHistoryEntry, number>;
 
   constructor() {
-    super("CadenceHistoryDB");
+    super(demoMode ? "CadenceDemoHistoryDB" : "CadenceHistoryDB");
     this.version(1).stores({
       playHistory: "++id, trackId, timestamp",
     });

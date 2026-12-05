@@ -1,8 +1,10 @@
 import {
+  fetchTrackStream,
   getStreamTicket,
   getStreamUrl,
 } from "$lib/backend/services/media";
 import { backendCapabilities } from "$lib/backend/config";
+import { demoMode } from "$lib/backend/demo-mode";
 import { getOfflineTrack } from "$lib/db/offline";
 
 interface GetAudioUrlOptions {
@@ -42,6 +44,12 @@ export async function getAudioUrl(
   trackId: string,
   options?: GetAudioUrlOptions,
 ): Promise<string> {
+  if (demoMode) {
+    const response = await fetchTrackStream(trackId);
+    if (!response.ok) throw new Error(`Failed to load demo audio (${response.status})`);
+    return URL.createObjectURL(await response.blob());
+  }
+
   if (!backendCapabilities.media.streamTickets) {
     return getStreamUrl(trackId);
   }

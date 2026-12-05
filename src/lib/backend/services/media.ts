@@ -1,4 +1,6 @@
 import { backendConfig } from "../config";
+import { demoMode } from "../demo-mode";
+import { getDemoPlaylistCover, getDemoTrackAsset } from "../demo/catalog";
 import { buildBackendUrl } from "../runtime.svelte";
 import { backendRequest } from "../client";
 import { requireBackendCapability } from "../capabilities";
@@ -16,6 +18,7 @@ function withImageAuthModeMarker(urlString: string, customAuth: boolean): string
 
 export function getStreamUrl(id: string): string {
   requireBackendCapability("media.streaming");
+  if (demoMode) return getDemoTrackAsset(id, "filename");
   return buildBackendUrl(backendConfig.routes.audio.stream(id));
 }
 
@@ -24,6 +27,7 @@ export function getTrackImageUrl(
   customAuth = authStore.shouldUseCustomMediaAuthFetch,
 ): string {
   if (!backendConfig.capabilities.media.images) return "";
+  if (demoMode) return getDemoTrackAsset(id, "imageFile");
   return withImageAuthModeMarker(
     buildBackendUrl(backendConfig.routes.audio.image(id)),
     customAuth,
@@ -35,6 +39,7 @@ export function getPlaylistImageUrl(
   customAuth = authStore.shouldUseCustomMediaAuthFetch,
 ): string {
   if (!backendConfig.capabilities.media.images) return "";
+  if (demoMode) return getDemoPlaylistCover(id);
   return withImageAuthModeMarker(
     buildBackendUrl(backendConfig.routes.playlists.image(id)),
     customAuth,
@@ -46,6 +51,7 @@ export async function fetchTrackStream(
   signal?: AbortSignal,
 ): Promise<Response> {
   requireBackendCapability("media.streaming");
+  if (demoMode) return fetchDemoMedia(getStreamUrl(id), signal);
   return backendRequest(backendConfig.routes.audio.stream(id), { signal });
 }
 
@@ -54,6 +60,7 @@ export async function fetchTrackImage(
   signal?: AbortSignal,
 ): Promise<Response> {
   requireBackendCapability("media.images");
+  if (demoMode) return fetchDemoMedia(getTrackImageUrl(id), signal);
   return backendRequest(backendConfig.routes.audio.image(id), { signal });
 }
 
@@ -62,7 +69,14 @@ export async function fetchMediaUrl(
   signal?: AbortSignal,
 ): Promise<Response> {
   requireBackendCapability("media.images");
+  if (demoMode) return fetchDemoMedia(url, signal);
   return backendRequest(url, { signal });
+}
+
+function fetchDemoMedia(url: string, signal?: AbortSignal): Promise<Response> {
+  return url
+    ? fetch(url, { signal, credentials: "same-origin" })
+    : Promise.resolve(new Response(null, { status: 404 }));
 }
 
 export async function getStreamTicket(id: string): Promise<{

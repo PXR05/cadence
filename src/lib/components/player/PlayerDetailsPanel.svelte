@@ -285,7 +285,7 @@
   {/if}
 
   <div
-    class="flex flex-col h-dvh backdrop-brightness-95"
+    class="flex h-dvh flex-col pt-[var(--app-top-inset,0px)] backdrop-brightness-95"
     style="
     background: linear-gradient(
       to top,

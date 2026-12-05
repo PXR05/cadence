@@ -7,6 +7,7 @@
 import { build, files, prerendered, version } from "$service-worker";
 import Dexie from "dexie";
 import { backendConfig } from "$lib/backend/config";
+import { demoMode } from "$lib/backend/demo-mode";
 
 const IMAGE_ID_SENTINEL = "cadence-image-resource-id";
 const IMAGE_PATH_TEMPLATES = [
@@ -95,7 +96,11 @@ async function saveImageToIndexedDB(trackId, imageBlob) {
   }
 }
 
-const ASSETS = [...build, ...files, ...prerendered];
+const DEMO_AUDIO_FILE = /\.(mp3|wav|ogg|m4a|flac)$/i;
+
+const ASSETS = [...build, ...files, ...prerendered].filter(
+  (path) => !demoMode || !DEMO_AUDIO_FILE.test(path),
+);
 
 self.addEventListener("install", (event) => {
   async function addFilesToCache() {
@@ -135,6 +140,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
+  if (demoMode && DEMO_AUDIO_FILE.test(url.pathname)) return;
   const isCrossOrigin = url.origin !== self.location.origin;
   const imageRequestId = getConfiguredImageId(url.pathname);
   const isImageRequest = imageRequestId !== null;

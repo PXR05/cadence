@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "dev:demo": "vite dev --mode demo",
     "build": "vite build",
     "build:cf": "ADAPTER=cf vite build",
+    "build:cf:demo": "ADAPTER=cf vite build --mode demo",
     "build:static": "ADAPTER=static vite build",
+    "build:demo": "ADAPTER=static vite build --mode demo",
     "preview": "vite preview",
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

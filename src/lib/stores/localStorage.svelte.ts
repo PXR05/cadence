@@ -1,4 +1,10 @@
+import { demoMode } from "$lib/backend/demo-mode";
+
 export function createLocalStorageState<T>(key: string, initialValue: T, oldKey?: string) {
+  if (demoMode) {
+    key = `demo.${key}`;
+    oldKey = undefined;
+  }
   const isBrowser =
     typeof window !== "undefined" && typeof localStorage !== "undefined";
 
@@ -57,6 +63,10 @@ export function createNestedLocalStorageState<T extends Record<string, any>>(
   initialValue: T,
   oldKey?: string
 ) {
+  if (demoMode) {
+    key = `demo.${key}`;
+    oldKey = undefined;
+  }
   const isBrowser =
     typeof window !== "undefined" && typeof localStorage !== "undefined";
 

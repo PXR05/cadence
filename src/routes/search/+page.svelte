@@ -304,7 +304,7 @@
 <form
   onsubmit={handleSubmit}
   style="--h: 8rem;"
-  class="py-2 px-4 fixed top-0 left-0 right-0 z-10 transition-[left] duration-200
+  class="py-2 px-4 fixed top-[var(--app-top-inset,0px)] left-0 right-0 z-10 transition-[left] duration-200
   {isSidebarCollapsed ? 'md:left-16' : 'md:left-64'}"
 >
   <div class="_bg _color absolute inset-0 -z-10"></div>

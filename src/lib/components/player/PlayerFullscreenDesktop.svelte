@@ -190,7 +190,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div
-  class="fixed inset-0 z-50 overflow-hidden bg-background select-none flex flex-col transition-all duration-200
+  class="fixed inset-x-0 bottom-0 top-[var(--app-top-inset,0px)] z-50 overflow-hidden bg-background select-none flex flex-col transition-all duration-200
   {!isControlsVisible ? 'cursor-none' : 'cursor-default'}"
   onmousemove={showControlsAndResetTimer}
   onmousedown={showControlsAndResetTimer}

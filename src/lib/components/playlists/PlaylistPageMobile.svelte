@@ -153,6 +153,7 @@
     {hasAddButton}
     {items}
     {onAddTracks}
+    height="calc(100dvh - var(--app-top-inset, 0px))"
     headerHeight={mobileVirtualHeaderHeight}
     onScroll={(scrollTop) => {
       isScrolled = scrollTop >= 440;

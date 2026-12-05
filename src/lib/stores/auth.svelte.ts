@@ -1,6 +1,7 @@
 import { createLocalStorageState } from "./localStorage.svelte";
 import type { User } from "$lib/schemas/auth";
 import { backendCapabilities } from "$lib/backend/config";
+import { demoMode } from "$lib/backend/demo-mode";
 import { setBackendSessionProvider } from "$lib/backend/client";
 import { getBackendUrl } from "$lib/backend/runtime.svelte";
 import {
@@ -116,7 +117,7 @@ class AuthStore {
   }
 
   get shouldUseCustomMediaAuthFetch(): boolean {
-    return this.cookieAuthMode !== "supported";
+    return !demoMode && this.cookieAuthMode !== "supported";
   }
 
   get shouldUseCustomImageAuthFetch(): boolean {

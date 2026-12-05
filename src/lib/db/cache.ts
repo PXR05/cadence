@@ -6,6 +6,7 @@ import type {
   PlaylistItem,
 } from "$lib/schemas";
 import Dexie, { type Table } from "dexie";
+import { demoMode } from "$lib/backend/demo-mode";
 
 export interface CachedTrack {
   id: string;
@@ -66,13 +67,23 @@ class CacheDatabase extends Dexie {
   metadata!: Table<CacheMetadata, string>;
 
   constructor() {
-    super("CadenceCacheDB");
+    super(demoMode ? "CadenceDemoCacheDB" : "CadenceCacheDB");
     this.version(3).stores({
       tracks: "id, cachedAt, uploadedAt",
       playlists: "id, cachedAt, updatedAt, createdAt",
       playlistDetails: "id, cachedAt, updatedAt",
       metadata: "key",
     });
+    if (demoMode) {
+      this.version(5).stores({}).upgrade(async (transaction) => {
+        await Promise.all([
+          transaction.table("tracks").clear(),
+          transaction.table("playlists").clear(),
+          transaction.table("playlistDetails").clear(),
+          transaction.table("metadata").clear(),
+        ]);
+      });
+    }
   }
 }
 

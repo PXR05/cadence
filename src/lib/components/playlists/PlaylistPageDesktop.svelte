@@ -65,7 +65,9 @@
   {hasAddButton}
   {items}
   {onAddTracks}
-  height={playerStore.trackQueue.length > 0 ? "calc(100dvh - 100px)" : "100dvh"}
+  height={playerStore.trackQueue.length > 0
+    ? "calc(100dvh - var(--app-top-inset, 0px) - 100px)"
+    : "calc(100dvh - var(--app-top-inset, 0px))"}
   onScroll={(scrollTop) => {
     if (isScrolled && scrollTop < 154) {
       isScrolled = false;

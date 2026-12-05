@@ -1,4 +1,6 @@
 import { average } from "color.js";
+import { demoMode } from "$lib/backend/demo-mode";
+import { hasDemoTrack } from "$lib/backend/demo/catalog";
 import {
   getStreamUrl,
   getTrackImageUrl as getImageUrl,
@@ -141,6 +143,12 @@ class PlayerState {
 
   constructor() {
     this.equalizerDomain.migrateState();
+    if (demoMode && (
+      (this.currentTrack && !hasDemoTrack(this.currentTrack.id)) ||
+      this.persistedState.trackQueue.some(({ id }) => !hasDemoTrack(id))
+    )) {
+      this.resetContentState();
+    }
   }
 
   get currentTrack() {

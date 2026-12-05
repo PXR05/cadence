@@ -32,6 +32,7 @@
         ? { name: "LRCLIB", url: "https://lrclib.net/" }
         : undefined),
   );
+  const hasExternalLyrics = $derived(result?.status === "unavailable" && !!result.attribution);
   const writers = $derived(result?.songwriters?.join(", "));
   function lyricParts(
     line: TrackLyrics["lines"][number],
@@ -328,6 +329,15 @@
     >
       {result.plainText}
     </p>
+  {:else if hasExternalLyrics && attribution}
+    <div class="grid min-h-0 flex-1 place-content-center justify-items-center gap-2 px-2 text-center text-sm">
+      <a
+        class="underline underline-offset-2 hover:text-muted-foreground"
+        href={attribution.url}
+        target="_blank"
+        rel="noreferrer"
+      >Read lyrics on {attribution.name}</a>
+    </div>
   {:else}
     <p
       role="status"
@@ -340,11 +350,11 @@
           : "No lyrics available"}
     </p>
   {/if}
-  {#if renderReady && !loading && (attribution || writers)}
+  {#if renderReady && !loading && ((attribution && !hasExternalLyrics) || writers)}
     <footer
       class="flex shrink-0 flex-wrap gap-x-3 gap-y-0.5 px-2 pb-1 pt-2 text-xs text-muted-foreground"
     >
-      {#if attribution}
+      {#if attribution && !hasExternalLyrics}
         <span>
           Lyrics via <a
             class="underline underline-offset-2 hover:text-foreground"

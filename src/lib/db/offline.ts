@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { demoMode } from "$lib/backend/demo-mode";
 
 const IMAGE_PATH_PATTERN = /^\/(audio|playlist)\/([^/]+)\/image$/;
 
@@ -57,7 +58,7 @@ class OfflineDatabase extends Dexie {
   images!: Table<OfflineImage, string>;
 
   constructor() {
-    super("CadenceOfflineDB");
+    super(demoMode ? "CadenceDemoOfflineDB" : "CadenceOfflineDB");
     this.version(1).stores({
       tracks: "id, downloadedAt",
       playlists: "id, downloadedAt",
