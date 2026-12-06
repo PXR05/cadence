@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as Dialog from "$lib/components/ui/dialog";
   import { Button } from "$lib/components/ui/button";
+  import { Input } from "$lib/components/ui/input";
   import { VirtualScroll } from "$lib/components/ui/virtual-scroll";
   import {
     getPlaylistById,
@@ -8,7 +9,12 @@
     removeItemFromPlaylist,
   } from "$lib/backend/services/playlists";
   import { playlistsStore } from "$lib/stores/playlists.svelte";
-  import { Loader as LoaderIcon, ChevronDown as ChevronDownIcon } from "@lucide/svelte";
+  import {
+    Loader as LoaderIcon,
+    ChevronDown as ChevronDownIcon,
+    Search as SearchIcon,
+    X as XIcon,
+  } from "@lucide/svelte";
   import { SvelteSet } from "svelte/reactivity";
   import type { Playlist } from "$lib/schemas";
   import { invalidateAll } from "$app/navigation";
@@ -29,6 +35,21 @@
   let originalPlaylistsWithTrack = $state(new SvelteSet<string>());
   let loading = $state(true);
   let saving = $state(false);
+  let searchQuery = $state("");
+  let searchInput: HTMLInputElement | null = $state(null);
+
+  const isEmpty = $derived(searchQuery.trim().length === 0);
+  const filteredPlaylists = $derived(
+    searchQuery.trim()
+      ? playlists.filter((playlist) =>
+          playlist.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+        )
+      : playlists,
+  );
+
+  function clearSearch() {
+    searchQuery = "";
+  }
 
   $effect(() => {
     if (open) {
@@ -133,6 +154,9 @@
   }
 
   function handleOpenChange(isOpen: boolean) {
+    if (!isOpen) {
+      searchQuery = "";
+    }
     onOpenChange(isOpen);
   }
   const ROW_HEIGHT = 72;
@@ -162,7 +186,7 @@
         ? 'bg-muted'
         : 'bg-muted-foreground/10 dark:bg-muted/60 backdrop-blur-md'}"
     >
-      <div class="px-2 py-3 flex justify-between items-start">
+      <div class="px-2 py-2 flex justify-between items-center">
         <Dialog.Close
           class="opacity-70 transition-opacity hover:opacity-100 my-auto size-8 grid place-items-center"
         >
@@ -170,8 +194,8 @@
         </Dialog.Close>
 
         <Dialog.Header class="min-w-0">
-          <Dialog.Title class="text-center">Add to Playlists</Dialog.Title>
-          <Dialog.Description class="truncate text-center">
+          <Dialog.Title class="sr-only">Add to Playlists</Dialog.Title>
+          <Dialog.Description class="truncate text-center text-sm font-medium text-foreground">
             {trackTitle}
           </Dialog.Description>
         </Dialog.Header>
@@ -179,6 +203,38 @@
         <Dialog.Close class="opacity-0 pointer-events-none">
           <ChevronDownIcon />
         </Dialog.Close>
+      </div>
+
+      <div class="relative flex items-center p-1.5">
+        <SearchIcon
+          size={16}
+          class="absolute transition-all text-muted-foreground shrink-0
+          {!isEmpty ? 'opacity-0' : ''}"
+          style="transform: translateX({!isEmpty ? '0' : '0.75rem'})"
+        />
+        <Input
+          bind:ref={searchInput}
+          bind:value={searchQuery}
+          type="text"
+          placeholder="Search playlists..."
+          class="flex-1 text-base h-auto transition-all px-3 py-3 outline-none bg-background! rounded-3xl border border-muted-foreground/10
+            {!isEmpty ? '' : 'pl-9'}"
+          disabled={loading || saving}
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Clear search"
+          class="text-muted-foreground absolute right-1 rounded-4xl
+            {isEmpty ? 'opacity-0' : ''}"
+          style="transform: translateX({isEmpty ? '0.5rem' : '0rem'})"
+          onclick={clearSearch}
+          disabled={isEmpty || loading || saving}
+        >
+          {#if !isEmpty}
+            <XIcon size={16} />
+          {/if}
+        </Button>
       </div>
     </div>
 
@@ -196,10 +252,10 @@
       </div>
     {:else}
       <VirtualScroll
-        items={playlists}
+        items={filteredPlaylists}
         rowHeight={ROW_HEIGHT}
         class="h-dvh md:h-[90dvh]"
-        topOffset={90}
+        topOffset={120}
         leftPadding={8}
         rightPadding={8}
         itemGap={4}
@@ -207,7 +263,7 @@
       >
         {#snippet emptyState()}
           <div class="text-center py-8 text-muted-foreground pt-15.5">
-            No playlists available
+            {searchQuery.trim() ? "No playlists found" : "No playlists available"}
           </div>
         {/snippet}
 
@@ -220,7 +276,7 @@
             disabled={saving}
             class="h-auto rounded-2xl transition-none! w-full flex items-center gap-3 p-2 text-left group
               {isSelected ? 'bg-muted/60' : ''} {actualIndex ===
-            playlists.length - 1
+            filteredPlaylists.length - 1
               ? 'mb-20'
               : ''}"
           >
