@@ -3,6 +3,7 @@
   import { getPlaylistImageUrl } from "$lib/backend/services/media";
   import type { PlaylistDetail } from "$lib/schemas";
   import {
+    getPlaylistFallbackCoverUrls,
     isArtistPlaylist,
     isSpecialPlaylist,
     isTidalPlaylist,
@@ -27,6 +28,14 @@
   const isSpecial = $derived(isSpecialPlaylist(playlist.id));
   const isPlaylist = $derived(
     isTidalPlaylist(playlist.id) || isYoutubePlaylist(playlist.id),
+  );
+
+  const backdropImageSrc = $derived(
+    isArtist
+      ? playlist.coverImage
+      : playlist.coverImage
+        ? getPlaylistImageUrl(playlist.id)
+        : (getPlaylistFallbackCoverUrls(playlist.items, 1)[0] ?? ""),
   );
 
   const mainArtist = $derived.by(() => {
@@ -79,7 +88,7 @@
 <Image
   loading="lazy"
   crossorigin="use-credentials"
-  src={isArtist ? playlist.coverImage : getPlaylistImageUrl(playlist.id)}
+  src={backdropImageSrc}
   alt={playlist.name}
   class="-z-1 absolute inset-0 -top-24 w-dvw h-full max-h-[55dvh] object-cover text-transparent brightness-125 dark:brightness-60 blur-2xl scale-125 pointer-events-none"
 />

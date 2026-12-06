@@ -43,6 +43,7 @@ class PlaylistsStore {
   private _tidalPlaylists = $state<Playlist[]>([]);
   private _playlistDetails = $state(new SvelteMap<string, PlaylistDetail>());
   private _loadingPlaylistIds = $state(new SvelteSet<string>());
+  private _coverDetailAttempted = new Set<string>();
   private _lastFetchedAt = $state<string | null>(null);
   private _error = $state<string | null>(null);
   private _initialized = false;
@@ -320,6 +321,32 @@ class PlaylistsStore {
     return this._loadingPlaylistIds.has(id);
   }
 
+  async ensurePlaylistCoverDetail(id: string): Promise<void> {
+    if (
+      this._playlistDetails.has(id) ||
+      this._loadingPlaylistIds.has(id) ||
+      this._coverDetailAttempted.has(id)
+    ) {
+      return;
+    }
+
+    this._coverDetailAttempted.add(id);
+
+    try {
+      const cached = await getCachedPlaylistDetail(id);
+      if (cached) {
+        this._playlistDetails.set(id, cached);
+        return;
+      }
+    } catch (err) {
+      console.error("Failed to read cached playlist detail for cover:", err);
+    }
+
+    if (backendCapabilities.playlists.enabled) {
+      await this.loadPlaylistDetail(id).catch(() => undefined);
+    }
+  }
+
   async loadPlaylistDetail(
     id: string,
     forceRefresh: boolean = false,
@@ -411,11 +438,13 @@ class PlaylistsStore {
 
   async invalidatePlaylistDetail(id: string): Promise<void> {
     this._playlistDetails.delete(id);
+    this._coverDetailAttempted.delete(id);
     await deletePlaylistDetail(id);
   }
 
   async invalidatePlaylist(id: string): Promise<void> {
     this._playlistDetails.delete(id);
+    this._coverDetailAttempted.delete(id);
     this._userPlaylists = this._userPlaylists.filter((p) => p.id !== id);
     this._youtubePlaylists = this._youtubePlaylists.filter((p) => p.id !== id);
     this._tidalPlaylists = this._tidalPlaylists.filter((p) => p.id !== id);
@@ -465,12 +494,14 @@ class PlaylistsStore {
     this._tidalPlaylists = [];
     this._playlistDetails.clear();
     this._loadingPlaylistIds.clear();
+    this._coverDetailAttempted.clear();
     this._lastFetchedAt = null;
     this._error = null;
     await clearPlaylistsCache();
   }
 
   invalidate(): void {
+    this._coverDetailAttempted.clear();
     this._lastFetchedAt = null;
   }
 }

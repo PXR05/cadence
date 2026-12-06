@@ -1,4 +1,5 @@
-import type { Playlist } from "$lib/schemas";
+import { getTrackImageUrl } from "$lib/backend/services/media";
+import type { Playlist, PlaylistItem } from "$lib/schemas";
 
 export function getPlaylistDisplayName(playlist: Playlist): string {
   if (playlist.name.startsWith("artist:")) {
@@ -121,4 +122,34 @@ export function getSpecialPlaylist(playlistId: string): Playlist | undefined {
     };
   }
   return undefined;
+}
+
+export function getPlaylistFallbackCoverUrls(
+  items: readonly PlaylistItem[],
+  maxCount = 4,
+): string[] {
+  const seenImageFiles = new Set<string>();
+  const seenAlbums = new Set<string>();
+  const seenUrls = new Set<string>();
+  const urls: string[] = [];
+
+  for (const item of items) {
+    const imageFile = item.audio.imageFile?.trim();
+    if (!imageFile || seenImageFiles.has(imageFile)) continue;
+
+    const albumKey = item.audio.metadata?.album?.trim().toLowerCase();
+    if (albumKey && seenAlbums.has(albumKey)) continue;
+
+    const url = getTrackImageUrl(item.audio.id);
+    if (!url || seenUrls.has(url)) continue;
+
+    seenImageFiles.add(imageFile);
+    if (albumKey) seenAlbums.add(albumKey);
+    seenUrls.add(url);
+    urls.push(url);
+
+    if (urls.length >= maxCount) break;
+  }
+
+  return urls;
 }

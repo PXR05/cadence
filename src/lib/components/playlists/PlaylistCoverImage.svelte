@@ -1,8 +1,12 @@
 <script lang="ts">
   import { getPlaylistImageUrl } from "$lib/backend/services/media";
+  import type { PlaylistItem } from "$lib/schemas";
+  import { playlistsStore } from "$lib/stores/playlists.svelte";
   import {
+    getPlaylistFallbackCoverUrls,
     isAlbumPlaylist,
     isArtistPlaylist,
+    isSpecialPlaylist,
     isTidalCollectionPlaylist,
     isYoutubeCollectionPlaylist,
     SPECIAL_PLAYLIST_IDS,
@@ -21,6 +25,8 @@
     id: string;
     name: string;
     coverImage?: string | null;
+    itemCount?: number;
+    items?: PlaylistItem[];
   }
 
   interface Props {
@@ -52,6 +58,28 @@
   const isTidal = $derived(isTidalCollectionPlaylist(playlist.id));
   const isArtist = $derived(isArtistPlaylist(playlist.id));
   const isAlbum = $derived(isAlbumPlaylist(playlist.id));
+  const isSpecial = $derived(isSpecialPlaylist(playlist.id));
+  const shouldUseFallbackCovers = $derived(
+    !playlist.coverImage && !isSpecial && !isArtist && !isAlbum,
+  );
+  const detail = $derived(
+    playlist.items ? undefined : playlistsStore.getPlaylistDetail(playlist.id),
+  );
+  const items = $derived(playlist.items ?? detail?.items ?? []);
+  const fallbackImages = $derived(
+    shouldUseFallbackCovers ? getPlaylistFallbackCoverUrls(items) : [],
+  );
+
+  $effect(() => {
+    if (
+      shouldUseFallbackCovers &&
+      !playlist.items &&
+      !detail &&
+      (playlist.itemCount ?? 1) > 0
+    ) {
+      void playlistsStore.ensurePlaylistCoverDetail(playlist.id);
+    }
+  });
 </script>
 
 <div class={containerClass}>
@@ -115,6 +143,74 @@
       src={playlist.coverImage.startsWith("http")
         ? playlist.coverImage
         : getPlaylistImageUrl(playlist.id)}
+      alt={playlist.name}
+      class={imageClass}
+    />
+  {:else if fallbackImages.length >= 4}
+    <div
+      class="grid grid-cols-2 grid-rows-2 size-full relative z-10 overflow-clip"
+      role="img"
+      aria-label={playlist.name}
+    >
+      {#each fallbackImages.slice(0, 4) as imageUrl (imageUrl)}
+        <Image
+          loading="lazy"
+          crossorigin="use-credentials"
+          src={imageUrl}
+          alt=""
+          class="size-full min-w-0 min-h-0 object-cover block"
+        />
+      {/each}
+    </div>
+  {:else if fallbackImages.length === 3}
+    <div
+      class="grid grid-cols-2 grid-rows-2 size-full relative z-10 overflow-clip"
+      role="img"
+      aria-label={playlist.name}
+    >
+      <Image
+        loading="lazy"
+        crossorigin="use-credentials"
+        src={fallbackImages[0]}
+        alt=""
+        class="col-start-1 row-start-1 size-full min-w-0 min-h-0 object-cover block"
+      />
+      <Image
+        loading="lazy"
+        crossorigin="use-credentials"
+        src={fallbackImages[1]}
+        alt=""
+        class="col-start-1 row-start-2 size-full min-w-0 min-h-0 object-cover block"
+      />
+      <Image
+        loading="lazy"
+        crossorigin="use-credentials"
+        src={fallbackImages[2]}
+        alt=""
+        class="col-start-2 row-start-1 row-span-2 size-full min-w-0 min-h-0 object-cover block"
+      />
+    </div>
+  {:else if fallbackImages.length === 2}
+    <div
+      class="grid grid-cols-2 grid-rows-1 size-full relative z-10 overflow-clip"
+      role="img"
+      aria-label={playlist.name}
+    >
+      {#each fallbackImages as imageUrl (imageUrl)}
+        <Image
+          loading="lazy"
+          crossorigin="use-credentials"
+          src={imageUrl}
+          alt=""
+          class="size-full min-w-0 min-h-0 object-cover block"
+        />
+      {/each}
+    </div>
+  {:else if fallbackImages.length === 1}
+    <Image
+      loading="lazy"
+      crossorigin="use-credentials"
+      src={fallbackImages[0]}
       alt={playlist.name}
       class={imageClass}
     />
