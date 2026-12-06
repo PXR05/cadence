@@ -8,7 +8,6 @@
   import { shouldLoadItem } from "$lib/utils/queue";
   import {
     ChevronDown as ChevronDownIcon,
-    ChevronUp as ChevronUpIcon,
     Ellipsis as EllipsisIcon,
     Music,
   } from "@lucide/svelte";
@@ -16,6 +15,7 @@
   import { PlaybackControls, ProgressBar } from ".";
   import PlayerLyrics from "./PlayerLyrics.svelte";
   import TrackInfo from "../tracks/TrackInfo.svelte";
+  import MobileQueueSheet from "../tracks/MobileQueueSheet.svelte";
   import { ManagePlaylistsDialog } from "../playlists";
   import { Button } from "../ui/button";
   import * as Carousel from "../ui/carousel";
@@ -24,7 +24,7 @@
   import { splitArtistNames } from "$lib/utils/artists";
 
   interface Props {
-    onQueueOpen: () => void;
+    onQueueOpen?: () => void;
     isPlayerOpen: boolean;
     onTouchStart?: (e: TouchEvent) => void;
     onTouchMove?: (e: TouchEvent) => void;
@@ -34,7 +34,7 @@
   }
 
   let {
-    onQueueOpen,
+    onQueueOpen: _onQueueOpen,
     isPlayerOpen,
     onTouchStart,
     onTouchMove,
@@ -57,10 +57,6 @@
   );
   let panelElement: HTMLDivElement | null = $state(null);
   let isOffline = $state(false);
-
-  let swipeStartY = $state(0);
-  let isSwiping = $state(false);
-  const SWIPE_THRESHOLD = 50;
 
   $effect(() => {
     lyricsRenderReady = false;
@@ -87,26 +83,6 @@
       cancelled = true;
     };
   });
-
-  function handleSwipeStart(e: TouchEvent | MouseEvent) {
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
-    swipeStartY = clientY;
-    isSwiping = true;
-  }
-
-  function handleSwipeEnd(e: TouchEvent | MouseEvent) {
-    if (!isSwiping) return;
-
-    const clientY =
-      "changedTouches" in e ? e.changedTouches[0].clientY : e.clientY;
-    const swipeDistance = swipeStartY - clientY;
-
-    if (swipeDistance > SWIPE_THRESHOLD) {
-      onQueueOpen();
-    }
-
-    isSwiping = false;
-  }
 
   async function refreshOfflineStatus() {
     if (!track) return;
@@ -379,30 +355,13 @@
         ? "0ms"
         : undefined}
     >
-      <div
-        class="min-h-0 overflow-hidden"
-        role="presentation"
-        ontouchstart={handleSwipeStart}
-        ontouchend={handleSwipeEnd}
-        onmousedown={handleSwipeStart}
-        onmouseup={handleSwipeEnd}
-      >
-        <Button
-          variant="ghost"
-          onclick={onQueueOpen}
-          class="hover:bg-transparent! w-full h-full py-6 flex-col items-center justify-center gap-1 bg-transparent"
-        >
-          <ChevronUpIcon size={24} />
-
-          <span class="text-muted-foreground">
-            {playerStore.queueLength} track{playerStore.queueLength !== 1
-              ? "s"
-              : ""} in queue
-          </span>
-        </Button>
+      <div class="min-h-0 overflow-hidden pointer-events-none">
+        <div class="h-24"></div>
       </div>
     </div>
   </div>
+
+  <MobileQueueSheet {isPlayerOpen} {isPanelAnimating} isHidden={isLyricsOpen} />
 </div>
 
 {#if track}

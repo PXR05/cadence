@@ -3,6 +3,7 @@
   import * as Sidebar from "$lib/components/ui/sidebar";
   import {
     ArrowLeftToLine as ArrowLeftToLineIcon,
+    ArrowUpRightFromSquare,
     Plus as PlusIcon,
   } from "@lucide/svelte";
   import { offlineDb } from "$lib/db/offline";
@@ -17,6 +18,7 @@
   import { playerStore } from "$lib/stores/player.svelte";
   import { useDialogState } from "$lib/hooks";
   import { backendCapabilities } from "$lib/backend/config";
+  import { demoMode } from "$lib/backend/demo-mode";
 
   function isActive(tabPath: string): boolean {
     if (tabPath === "/") return page.url.pathname === "/";
@@ -35,22 +37,30 @@
   let offlineCount = liveQuery(() => offlineDb.tracks.count());
 
   const allPlaylists = $derived([
-    ...(backendCapabilities.library.enabled ? [{
-      id: SPECIAL_PLAYLIST_IDS.ALL_SONGS,
-      name: "All Songs",
-      userId: "system",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      itemCount: tracksStore.tracksCount,
-    }] : []),
-    ...(backendCapabilities.offline ? [{
-      id: SPECIAL_PLAYLIST_IDS.DOWNLOADED,
-      name: "Downloaded Songs",
-      userId: "system",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      itemCount: $offlineCount || 0,
-    }] : []),
+    ...(backendCapabilities.library.enabled
+      ? [
+          {
+            id: SPECIAL_PLAYLIST_IDS.ALL_SONGS,
+            name: "All Songs",
+            userId: "system",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            itemCount: tracksStore.tracksCount,
+          },
+        ]
+      : []),
+    ...(backendCapabilities.offline
+      ? [
+          {
+            id: SPECIAL_PLAYLIST_IDS.DOWNLOADED,
+            name: "Downloaded Songs",
+            userId: "system",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            itemCount: $offlineCount || 0,
+          },
+        ]
+      : []),
     ...(backendCapabilities.playlists.enabled
       ? playlistsStore.allPlaylists
       : []),
@@ -104,10 +114,10 @@
 
       {#if backendCapabilities.playlists.create}
         <button
-        class="absolute right-0 group-data-[collapsible=icon]:right-2 top-0 size-8 grid place-items-center rounded-sm hover:bg-sidebar-accent transition-colors"
-        onclick={createDialog.open}
-      >
-        <PlusIcon class="size-4" />
+          class="absolute right-0 group-data-[collapsible=icon]:right-2 top-0 size-8 grid place-items-center rounded-sm hover:bg-sidebar-accent transition-colors"
+          onclick={createDialog.open}
+        >
+          <PlusIcon class="size-4" />
         </button>
       {/if}
     </Sidebar.GroupLabel>
@@ -126,33 +136,53 @@
 
 <Sidebar.Root variant="sidebar" collapsible="icon" class="select-none">
   <Sidebar.Header
-    class="relative p-4 transition-all flex-row items-center justify-between"
+    class="relative p-4 transition-all flex-col items-stretch gap-2.5"
   >
-    <button
-      onclick={() => {
-        if (sidebar.state === "collapsed") {
-          sidebar.toggle();
-        } else {
-          goto("/");
-        }
-      }}
-      class="flex items-center gap-3 overflow-hidden"
-    >
-      <div class="size-8 shrink-0">
-        <img src="/favicon.svg" alt="Cadence Logo" class="size-8" />
-      </div>
-      <span
-        class="text-xl font-semibold group-data-[state=collapsed]:opacity-0 transition-all duration-200"
+    <div class="flex items-center justify-between">
+      <button
+        onclick={() => {
+          if (sidebar.state === "collapsed") {
+            sidebar.toggle();
+          } else {
+            goto("/");
+          }
+        }}
+        class="flex items-center gap-3 overflow-hidden"
       >
-        Cadence
-      </span>
-    </button>
-    <button
-      onclick={() => sidebar.toggle()}
-      class="absolute right-2 top-4 size-8 grid place-items-center rounded-sm text-muted-foreground hover:text-foreground transition-colors group-data-[collapsible=icon]:hidden"
-    >
-      <ArrowLeftToLineIcon class="size-4" />
-    </button>
+        <div class="size-8 shrink-0">
+          <img src="/favicon.svg" alt="Cadence Logo" class="size-8" />
+        </div>
+        <span
+          class="text-xl font-semibold group-data-[state=collapsed]:opacity-0 transition-all duration-200"
+        >
+          Cadence
+        </span>
+      </button>
+      <button
+        onclick={() => sidebar.toggle()}
+        class="absolute right-2 top-4 size-8 grid place-items-center rounded-sm text-muted-foreground hover:text-foreground transition-colors group-data-[collapsible=icon]:hidden"
+      >
+        <ArrowLeftToLineIcon class="size-4" />
+      </button>
+    </div>
+
+    {#if demoMode}
+      <a
+        href="https://github.com/PXR05/cadence"
+        target="_blank"
+        rel="noreferrer"
+        class="group-data-[collapsible=icon]:hidden flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/12 px-2.5 py-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors"
+      >
+        <span class="inline-flex items-center gap-1.5">
+          <span class="size-1.5 rounded-full bg-amber-500"></span>
+          Demo Mode
+        </span>
+        <span class="inline-flex items-center gap-1">
+          GitHub
+          <ArrowUpRightFromSquare class="size-3 opacity-75" />
+        </span>
+      </a>
+    {/if}
   </Sidebar.Header>
 
   <Sidebar.Content class="relative flex flex-col gap-0">
