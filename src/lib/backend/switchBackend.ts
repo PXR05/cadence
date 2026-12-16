@@ -4,6 +4,8 @@ import {
   normalizeBackendUrl,
 } from "./runtime.svelte";
 import { authStore } from "$lib/stores/auth.svelte";
+import { refreshBackendCapabilities } from "./capabilities.svelte";
+import { checkBackendCompatibility } from "./compatibility.svelte";
 import { tracksStore } from "$lib/stores/tracks.svelte";
 import { playlistsStore } from "$lib/stores/playlists.svelte";
 import { historyStore } from "$lib/stores/history.svelte";
@@ -79,7 +81,11 @@ export async function applyBackendUrlChange(
   }
 
   if (resetContent) await resetBackendContentData();
-  await authStore.refreshCookieAuthMode();
+  await Promise.all([
+    checkBackendCompatibility(),
+    refreshBackendCapabilities(),
+    authStore.refreshCookieAuthMode(),
+  ]);
 
   return {
     changed: true,

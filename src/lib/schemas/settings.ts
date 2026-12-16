@@ -1,4 +1,9 @@
 import * as v from "valibot";
+import type {
+  ContractSchemas,
+  SchemaInputMatchesContract,
+  SchemaOutputMatchesContract,
+} from "./contract";
 import {
   FILTER_TYPES,
   MAX_BANDS,
@@ -84,11 +89,23 @@ export type UserSettingResponse = v.InferOutput<
 export type UserSettingsListResponse = v.InferOutput<
   typeof UserSettingsListResponseSchema
 >;
-export type UserSettingMessageResponse = v.InferOutput<
-  typeof UserSettingMessageResponseSchema
->;
+export type UserSettingMessageResponse = ContractSchemas["MessageResponse"];
 export type EqBandSetting = v.InferOutput<typeof EqBandSettingSchema>;
 export type EqPresetSetting = v.InferOutput<typeof EqPresetSettingSchema>;
 export type EqPresetsSettingPayload = v.InferOutput<
   typeof EqPresetsSettingPayloadSchema
 >;
+
+type _CheckSettingItemInput = SchemaInputMatchesContract<
+  typeof UserSettingItemSchema,
+  ContractSchemas["SettingItem"]
+>;
+type _CheckSettingMsg = SchemaOutputMatchesContract<
+  typeof UserSettingMessageResponseSchema,
+  ContractSchemas["MessageResponse"]
+>;
+const _checkSettingsSchemas: [_CheckSettingItemInput, _CheckSettingMsg] = [
+  true,
+  true,
+];
+void _checkSettingsSchemas;

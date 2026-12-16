@@ -1,4 +1,4 @@
-import { backendCapabilities } from "./config";
+import { backendCapabilities } from "./capabilities.svelte";
 import type { BackendCapabilities } from "./types";
 
 export type BackendCapabilityPath =

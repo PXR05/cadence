@@ -1,5 +1,9 @@
 import * as v from "valibot";
 import { AudioFileSchema } from "./base";
+import type {
+  ContractSchemas,
+  SchemaOutputMatchesContract,
+} from "./contract";
 
 export {
   AudioMetadataSchema,
@@ -126,14 +130,10 @@ export const RadioStatusResponseSchema = v.object({
 });
 
 export type AudioListResponse = v.InferOutput<typeof AudioListResponseSchema>;
-export type SearchSuggestion = v.InferOutput<typeof SearchSuggestionSchema>;
-export type UploadResponse = v.InferOutput<typeof UploadResponseSchema>;
-export type MultiUploadResponse = v.InferOutput<
-  typeof MultiUploadResponseSchema
->;
-export type DeleteTrackResponse = v.InferOutput<
-  typeof DeleteTrackResponseSchema
->;
+export type SearchSuggestion = ContractSchemas["SearchSuggestion"];
+export type UploadResponse = ContractSchemas["UploadResponse"];
+export type MultiUploadResponse = ContractSchemas["MultiUploadResponse"];
+export type DeleteTrackResponse = ContractSchemas["DeleteResponse"];
 export type RemoteDownloadResponse = v.InferOutput<
   typeof RemoteDownloadResponseSchema
 >;
@@ -149,7 +149,39 @@ export type FetchRandomTracksOptions = v.InferOutput<
 >;
 export type FetchRadioOptions = v.InferOutput<typeof FetchRadioOptionsSchema>;
 export type RadioResponse = v.InferOutput<typeof RadioResponseSchema>;
-export type RadioStatusResponse = v.InferOutput<
-  typeof RadioStatusResponseSchema
+export type RadioStatusResponse = ContractSchemas["RadioStatusResponse"];
+
+type _CheckSearchSuggestion = SchemaOutputMatchesContract<
+  typeof SearchSuggestionSchema,
+  ContractSchemas["SearchSuggestion"]
 >;
+type _CheckSearchSuggestionsResponse = SchemaOutputMatchesContract<
+  typeof SearchSuggestionsResponseSchema,
+  ContractSchemas["SearchSuggestionsResponse"]
+>;
+type _CheckUploadResponse = SchemaOutputMatchesContract<
+  typeof UploadResponseSchema,
+  ContractSchemas["UploadResponse"]
+>;
+type _CheckMultiUploadResponse = SchemaOutputMatchesContract<
+  typeof MultiUploadResponseSchema,
+  ContractSchemas["MultiUploadResponse"]
+>;
+type _CheckDeleteTrackResponse = SchemaOutputMatchesContract<
+  typeof DeleteTrackResponseSchema,
+  ContractSchemas["DeleteResponse"]
+>;
+type _CheckRadioStatusResponse = SchemaOutputMatchesContract<
+  typeof RadioStatusResponseSchema,
+  ContractSchemas["RadioStatusResponse"]
+>;
+const _checkAudioSchemas: [
+  _CheckSearchSuggestion,
+  _CheckSearchSuggestionsResponse,
+  _CheckUploadResponse,
+  _CheckMultiUploadResponse,
+  _CheckDeleteTrackResponse,
+  _CheckRadioStatusResponse,
+] = [true, true, true, true, true, true];
+void _checkAudioSchemas;
 

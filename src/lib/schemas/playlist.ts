@@ -1,5 +1,10 @@
 import * as v from "valibot";
 import { AudioFileSchema } from "./base";
+import type {
+  ContractSchemas,
+  SchemaInputMatchesContract,
+  SchemaOutputMatchesContract,
+} from "./contract";
 
 export const PlaylistItemSchema = v.object({
   id: v.string(),
@@ -118,9 +123,7 @@ export type CreatePlaylistResponse = v.InferOutput<
 export type UpdatePlaylistResponse = v.InferOutput<
   typeof UpdatePlaylistResponseSchema
 >;
-export type DeletePlaylistResponse = v.InferOutput<
-  typeof DeletePlaylistResponseSchema
->;
+export type DeletePlaylistResponse = ContractSchemas["PlaylistRemoveItemResponse"];
 export type GetPlaylistResponse = v.InferOutput<
   typeof GetPlaylistResponseSchema
 >;
@@ -130,9 +133,27 @@ export type GetUserPlaylistsResponse = v.InferOutput<
 export type AddItemToPlaylistResponse = v.InferOutput<
   typeof AddItemToPlaylistResponseSchema
 >;
-export type RemoveItemFromPlaylistResponse = v.InferOutput<
-  typeof RemoveItemFromPlaylistResponseSchema
+export type RemoveItemFromPlaylistResponse =
+  ContractSchemas["PlaylistRemoveItemResponse"];
+
+type _CheckDeletePlaylist = SchemaOutputMatchesContract<
+  typeof DeletePlaylistResponseSchema,
+  ContractSchemas["PlaylistRemoveItemResponse"]
 >;
+type _CheckRemoveItem = SchemaOutputMatchesContract<
+  typeof RemoveItemFromPlaylistResponseSchema,
+  ContractSchemas["PlaylistRemoveItemResponse"]
+>;
+type _CheckPlaylistInput = SchemaInputMatchesContract<
+  typeof PlaylistSchema,
+  ContractSchemas["Playlist"]
+>;
+const _checkPlaylistSchemas: [
+  _CheckDeletePlaylist,
+  _CheckRemoveItem,
+  _CheckPlaylistInput,
+] = [true, true, true];
+void _checkPlaylistSchemas;
 export type GetPlaylistQuery = v.InferOutput<typeof GetPlaylistQuerySchema>;
 export type GetUserPlaylistsOptions = v.InferOutput<
   typeof GetUserPlaylistsOptionsSchema

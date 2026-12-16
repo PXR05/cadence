@@ -1,4 +1,9 @@
 import * as v from "valibot";
+import type {
+  ContractSchemas,
+  SchemaInputMatchesContract,
+  SchemaOutputMatchesContract,
+} from "./contract";
 
 export const AudioMetadataSchema = v.object({
   title: v.optional(v.string()),
@@ -30,5 +35,19 @@ export const AudioFileSchema = v.object({
   isrc: v.optional(v.string()),
 });
 
-export type AudioMetadata = v.InferOutput<typeof AudioMetadataSchema>;
+export type AudioMetadata = ContractSchemas["AudioMetadata"];
 export type AudioFile = v.InferOutput<typeof AudioFileSchema>;
+
+type _CheckAudioMetadata = SchemaOutputMatchesContract<
+  typeof AudioMetadataSchema,
+  ContractSchemas["AudioMetadata"]
+>;
+type _CheckAudioFileInput = SchemaInputMatchesContract<
+  typeof AudioFileSchema,
+  Omit<ContractSchemas["AudioFile"], "updatedAt"> & { color?: string }
+>;
+const _checkBaseSchemas: [_CheckAudioMetadata, _CheckAudioFileInput] = [
+  true,
+  true,
+];
+void _checkBaseSchemas;

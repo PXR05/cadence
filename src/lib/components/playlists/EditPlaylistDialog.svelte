@@ -10,6 +10,7 @@
   import type { PlaylistDetail } from "$lib/schemas";
   import { Input } from "../ui/input";
   import { getPlaylistImageUrl } from "$lib/backend/services/media";
+  import { backendCapabilities } from "$lib/backend";
   import { Image } from "../ui/image";
 
   interface Props {
@@ -24,12 +25,15 @@
   let editName = $state("");
   let editCoverImageFile = $state<File | null>(null);
   let editCoverImagePreview = $state<string | null>(null);
+  let coverError = $state("");
   let editLoading = $state(false);
+  const maxImageSizeMb = $derived(backendCapabilities.uploads.maxImageSizeMb);
 
   $effect(() => {
     if (open) {
       editName = playlist.name;
       editCoverImageFile = null;
+      coverError = "";
       editCoverImagePreview = getPlaylistImageUrl(playlist.id) || null;
     }
   });
@@ -39,6 +43,13 @@
     const file = target.files?.[0];
     if (!file) return;
 
+    if (file.size > maxImageSizeMb * 1024 * 1024) {
+      coverError = `Cover image exceeds the maximum size of ${maxImageSizeMb} MB.`;
+      target.value = "";
+      return;
+    }
+
+    coverError = "";
     editCoverImageFile = file;
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -93,7 +104,12 @@
       </div>
 
       <div class="space-y-2">
-        <div class="text-sm font-medium">Cover Image</div>
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-medium">Cover Image</span>
+          <span class="text-xs text-muted-foreground">
+            Max {maxImageSizeMb} MB
+          </span>
+        </div>
         <label
           class="relative group w-full aspect-square rounded-lg overflow-hidden border border-dashed flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors"
         >
@@ -123,6 +139,9 @@
             disabled={editLoading}
           />
         </label>
+        {#if coverError}
+          <p class="text-sm text-destructive" role="alert">{coverError}</p>
+        {/if}
       </div>
     </div>
 

@@ -1,4 +1,16 @@
-export { backendConfig, backendCapabilities } from "./config";
+export { backendConfig } from "./config";
+export {
+  backendCapabilities,
+  refreshBackendCapabilities,
+} from "./capabilities.svelte";
+export {
+  backendCompatibility,
+  checkBackendCompatibility,
+  dismissBackendCompatibilityNotice,
+  EXPECTED_API_VERSION,
+  EXPECTED_CONTRACT_VERSION,
+  type BackendCompatibilityStatus,
+} from "./compatibility.svelte";
 export {
   hasBackendCapability,
   requireBackendCapability,

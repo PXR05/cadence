@@ -1,6 +1,8 @@
 import * as v from "valibot";
 import { backendJson } from "../client";
 import { backendConfig } from "../config";
+import type { components } from "../contract.generated";
+import type { SchemaOutputMatchesContract } from "$lib/schemas/contract";
 
 const timedText = {
   text: v.string(),
@@ -24,6 +26,20 @@ const lyricsSchema = v.object({
 });
 
 export type TrackLyrics = v.InferOutput<typeof lyricsSchema>;
+type _CheckLyrics = SchemaOutputMatchesContract<
+  typeof lyricsSchema,
+  Omit<components["schemas"]["LyricsResponse"], "source" | "lines"> & {
+    source?: string | null;
+    lines: Array<{
+      text: string;
+      startMs: number;
+      endMs?: number;
+      words?: Array<{ text: string; startMs: number; endMs?: number }>;
+    }>;
+  }
+>;
+const _checkLyrics: _CheckLyrics = true;
+void _checkLyrics;
 
 type RefreshListener = (lyrics: TrackLyrics) => void;
 const refreshListeners = new Map<string, Set<RefreshListener>>();

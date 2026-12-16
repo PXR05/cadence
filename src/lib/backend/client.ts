@@ -31,6 +31,10 @@ export function createBackendHeaders(
     result.set(backendConfig.auth.bearerHeader, `Bearer ${sessionId}`);
   }
 
+  if (!result.has("X-API-Version")) {
+    result.set("X-API-Version", "v1");
+  }
+
   return result;
 }
 

@@ -31,6 +31,8 @@ export interface BackendCapabilities {
   uploads: {
     file: boolean;
     fileRequiresAdmin?: boolean;
+    maxFileSizeMb: number;
+    maxImageSizeMb: number;
     remote: boolean;
   };
   offline: boolean;
@@ -43,6 +45,8 @@ export interface BackendCapabilities {
 }
 
 export interface BackendRoutes {
+  health: string;
+  capabilities: string;
   auth: {
     me: string;
     login: string;

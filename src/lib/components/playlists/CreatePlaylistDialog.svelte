@@ -16,7 +16,7 @@
     getRemoteProviderLabel,
     isValidRemoteImportUrl,
   } from "$lib/utils/remote";
-  import { backendCapabilities } from "$lib/backend/config";
+  import { backendCapabilities } from "$lib/backend";
   import {
     getFolderAudioFiles,
     getFolderCoverImage,
@@ -53,15 +53,19 @@
   let currentFileName = $state("");
   let currentFileProgress = $state(0);
   let currentBatchSize = $state(0);
-  const canImportFolder =
+  const canImportFolder = $derived(
     backendCapabilities.uploads.file &&
-    backendCapabilities.playlists.create &&
-    backendCapabilities.playlists.manageItems;
+      backendCapabilities.playlists.create &&
+      backendCapabilities.playlists.manageItems,
+  );
   const canUploadFolder = $derived(authStore.canUploadFiles);
-  const canImportRemote =
+  const maxFileSizeMb = $derived(backendCapabilities.uploads.maxFileSizeMb);
+  const maxImageSizeMb = $derived(backendCapabilities.uploads.maxImageSizeMb);
+  const canImportRemote = $derived(
     backendCapabilities.uploads.remote &&
-    (backendCapabilities.remoteProviders.youtube.import ||
-      backendCapabilities.remoteProviders.tidal.import);
+      (backendCapabilities.remoteProviders.youtube.import ||
+        backendCapabilities.remoteProviders.tidal.import),
+  );
 
   const SUPPORTED_IMPORT_SOURCES =
     "Supported sources:\n- YouTube playlist links\n- Tidal playlist or album links";
@@ -96,14 +100,36 @@
     const files = Array.from(input.files ?? []);
     input.value = "";
     if (!files.length) return;
-    folderFiles = getFolderAudioFiles(files);
-    folderCoverImage = getFolderCoverImage(files);
+    const maxFileBytes = maxFileSizeMb * 1024 * 1024;
+    const maxImageBytes = maxImageSizeMb * 1024 * 1024;
+    const audioFiles = getFolderAudioFiles(files);
+    const validAudio = audioFiles.filter((file) => file.size <= maxFileBytes);
+    const oversizedCount = audioFiles.length - validAudio.length;
+    const candidateCover = getFolderCoverImage(files);
+    const coverTooLarge = Boolean(
+      candidateCover && candidateCover.size > maxImageBytes,
+    );
+
+    folderFiles = validAudio;
+    folderCoverImage = coverTooLarge ? undefined : candidateCover;
     folderName = getFolderName(files);
     playlistName = folderName;
     skippedFiles = files.length - folderFiles.length - (folderCoverImage ? 1 : 0);
-    error = folderFiles.length
-      ? ""
-      : "This folder contains no supported audio files.";
+
+    if (!folderFiles.length) {
+      error =
+        oversizedCount > 0
+          ? `All ${oversizedCount} audio file(s) exceed the ${maxFileSizeMb} MB limit.`
+          : "This folder contains no supported audio files.";
+    } else if (oversizedCount > 0 && coverTooLarge) {
+      error = `${oversizedCount} audio file(s) exceed ${maxFileSizeMb} MB and cover image exceeds ${maxImageSizeMb} MB (skipped).`;
+    } else if (oversizedCount > 0) {
+      error = `${oversizedCount} audio file(s) exceed the ${maxFileSizeMb} MB limit and will be skipped.`;
+    } else if (coverTooLarge) {
+      error = `Folder cover image exceeds the ${maxImageSizeMb} MB limit and will be skipped.`;
+    } else {
+      error = "";
+    }
     failures = [];
     addedCount = 0;
   }
@@ -367,8 +393,8 @@
               disabled={loading || !!folderPlaylistId || !canUploadFolder}
             />
             <p class="text-sm text-muted-foreground">
-              Includes audio files in subfolders, sorted by filename. Supported
-              formats: MP3, Opus, WAV, FLAC, M4A, AAC, and OGG.
+              Formats: MP3, Opus, WAV, FLAC, M4A, AAC, and OGG (max{" "}
+              {maxFileSizeMb} MB per track, {maxImageSizeMb} MB cover).
             </p>
             {#if folderFiles.length}
               <p class="text-sm">

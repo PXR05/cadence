@@ -16,11 +16,19 @@
   import { playlistsStore } from "$lib/stores/playlists.svelte";
   import { authStore } from "$lib/stores/auth.svelte";
   import { nativeBridgeStore } from "$lib/stores/nativeBridge.svelte";
+  import {
+    backendCompatibility,
+    checkBackendCompatibility,
+    dismissBackendCompatibilityNotice,
+    refreshBackendCapabilities,
+  } from "$lib/backend";
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
   import { innerWidth } from "svelte/reactivity/window";
   import { Toaster } from "$lib/components/ui/sonner";
   import * as Sidebar from "$lib/components/ui/sidebar";
+  import { Button } from "$lib/components/ui/button";
+  import { TriangleAlert as AlertTriangleIcon, X as XIcon } from "@lucide/svelte";
 
   let { children } = $props();
 
@@ -29,6 +37,8 @@
 
   onMount(async () => {
     nativeBridgeStore.refreshNativeInfo();
+    void checkBackendCompatibility();
+    void refreshBackendCapabilities();
 
     if (authStore.canAccessApp) {
       loadInitialData();
@@ -175,6 +185,49 @@
 
 {#if updateWorker}
   <UpdateNotification onUpdate={handleUpdate} />
+{/if}
+
+{#if authStore.canAccessApp && backendCompatibility.message && !backendCompatibility.dismissed}
+  <div
+    role="alert"
+    class="fixed top-2 max-md:left-1/2 max-md:-translate-x-1/2 right-2 z-100 w-[calc(100%-1rem)] max-w-md"
+  >
+    <div
+      class="flex items-start gap-3 p-3 rounded-xl border bg-background text-foreground shadow-lg {backendCompatibility.status === 'contract-outdated'
+        ? 'border-amber-500/30'
+        : 'border-destructive/30'}"
+    >
+      <div
+        class="flex items-center justify-center size-10 rounded-lg shrink-0 {backendCompatibility.status === 'contract-outdated'
+          ? 'bg-amber-500/10 text-amber-500'
+          : 'bg-destructive/10 text-destructive'}"
+      >
+        <AlertTriangleIcon class="size-5" />
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold text-sm text-foreground">
+          {backendCompatibility.status === "server-outdated"
+            ? "Server Update Required"
+            : backendCompatibility.status === "client-outdated"
+              ? "Cadence Update Required"
+              : "Server Slightly Behind"}
+        </p>
+        <p class="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+          {backendCompatibility.message}
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+        onclick={dismissBackendCompatibilityNotice}
+        aria-label="Dismiss"
+      >
+        <XIcon class="size-4" />
+      </Button>
+    </div>
+  </div>
 {/if}
 
 {#if authStore.canAccessApp}

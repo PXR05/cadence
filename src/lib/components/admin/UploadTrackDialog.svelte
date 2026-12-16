@@ -10,7 +10,7 @@
   import type { RemoteProvider } from "$lib/schemas";
   import { detectRemoteProviderFromUrl } from "$lib/utils/remote";
   import { uploadAudioFile } from "$lib/backend/services/uploads";
-  import { backendCapabilities } from "$lib/backend/config";
+  import { backendCapabilities } from "$lib/backend";
   import { authStore } from "$lib/stores/auth.svelte";
 
   interface Props {
@@ -41,7 +41,8 @@
   let currentFileName = $state("");
   let currentFileProgress = $state(0);
   const canUploadFile = $derived(authStore.canUploadFiles);
-  const canUploadRemote = backendCapabilities.uploads.remote;
+  const canUploadRemote = $derived(backendCapabilities.uploads.remote);
+  const maxFileSizeMb = $derived(backendCapabilities.uploads.maxFileSizeMb);
   let uploadMode = $state<"file" | "remote">("file");
 
   $effect(() => {
@@ -64,7 +65,17 @@
     if (loading || isUploading) return;
     const input = e.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
-      const files = Array.from(input.files);
+      const selected = Array.from(input.files);
+      const maxBytes = maxFileSizeMb * 1024 * 1024;
+      const oversized = selected.filter((file) => file.size > maxBytes);
+      const files = selected.filter((file) => file.size <= maxBytes);
+      if (oversized.length > 0 && files.length === 0) {
+        input.value = "";
+        onUploadError(
+          `${oversized[0].name} exceeds the maximum file size of ${maxFileSizeMb} MB.`,
+        );
+        return;
+      }
       input.value = "";
 
       isUploading = true;
@@ -92,6 +103,11 @@
       currentFileProgress = 0;
 
       if (successCount > 0) {
+        if (oversized.length > 0) {
+          onUploadError(
+            `${oversized.length} file(s) skipped (exceeds ${maxFileSizeMb} MB limit).`,
+          );
+        }
         onUploadComplete(successCount, files.length);
         onOpenChange(false);
       } else {
@@ -161,7 +177,12 @@
 
       {#if uploadMode === "file" && canUploadFile}
         <div class="space-y-2">
-          <div class="text-sm font-medium">Select Audio Files</div>
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-medium">Select Audio Files</span>
+            <span class="text-xs text-muted-foreground">
+              Max {maxFileSizeMb} MB per file
+            </span>
+          </div>
           {#if !isUploading}
             <Input
               type="file"

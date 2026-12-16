@@ -1,10 +1,14 @@
 import * as v from "valibot";
+import type {
+  ContractSchemas,
+  SchemaOutputMatchesContract,
+} from "./contract";
 
 export const UserSchema = v.object({
   id: v.string(),
   username: v.string(),
   role: v.picklist(["admin", "user"]),
-  createdAt: v.optional(v.string()),
+  createdAt: v.string(),
   lastLoginAt: v.optional(v.string()),
 });
 
@@ -47,18 +51,14 @@ export const ResetPasswordSchema = v.object({
   newPassword: v.string(),
 });
 
-export type User = v.InferOutput<typeof UserSchema>;
-export type GetCurrentUserResponse = v.InferOutput<
-  typeof GetCurrentUserResponseSchema
->;
+export type User = ContractSchemas["UserInfo"];
+export type GetCurrentUserResponse = ContractSchemas["MeResponse"];
 export type ListUsersResponse = v.InferOutput<typeof ListUsersResponseSchema>;
 export type CreateUserResponse = v.InferOutput<typeof CreateUserResponseSchema>;
-export type ResetPasswordResponse = v.InferOutput<
-  typeof ResetPasswordResponseSchema
->;
-export type DeleteUserResponse = v.InferOutput<typeof DeleteUserResponseSchema>;
+export type ResetPasswordResponse = ContractSchemas["MessageResponse"];
+export type DeleteUserResponse = ContractSchemas["MessageResponse"];
 export type ListUsersOptions = v.InferOutput<typeof ListUsersOptionsSchema>;
-export type CreateUserInput = v.InferOutput<typeof CreateUserSchema>;
+export type CreateUserInput = ContractSchemas["RegisterRequest"];
 export type ResetPasswordInput = v.InferOutput<typeof ResetPasswordSchema>;
 
 export const LoginResponseSchema = v.object({
@@ -77,4 +77,28 @@ export const LogoutResponseSchema = v.object({
 
 export type LoginResponse = v.InferOutput<typeof LoginResponseSchema>;
 export type RegisterResponse = v.InferOutput<typeof RegisterResponseSchema>;
-export type LogoutResponse = v.InferOutput<typeof LogoutResponseSchema>;
+export type LogoutResponse = ContractSchemas["MessageResponse"];
+
+type _CheckUser = SchemaOutputMatchesContract<
+  typeof UserSchema,
+  ContractSchemas["UserInfo"]
+>;
+type _CheckMe = SchemaOutputMatchesContract<
+  typeof GetCurrentUserResponseSchema,
+  ContractSchemas["MeResponse"]
+>;
+type _CheckLogout = SchemaOutputMatchesContract<
+  typeof LogoutResponseSchema,
+  ContractSchemas["MessageResponse"]
+>;
+type _CheckCreateUser = SchemaOutputMatchesContract<
+  typeof CreateUserSchema,
+  ContractSchemas["RegisterRequest"]
+>;
+const _checkAuthSchemas: [
+  _CheckUser,
+  _CheckMe,
+  _CheckLogout,
+  _CheckCreateUser,
+] = [true, true, true, true];
+void _checkAuthSchemas;

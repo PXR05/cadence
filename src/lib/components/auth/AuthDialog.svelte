@@ -4,7 +4,10 @@
   import { page } from "$app/state";
   import * as Dialog from "$lib/components/ui/dialog";
   import { Button } from "$lib/components/ui/button";
-  import { Server as ServerIcon } from "@lucide/svelte";
+  import {
+    Server as ServerIcon,
+    TriangleAlert as AlertTriangleIcon,
+  } from "@lucide/svelte";
   import { untrack } from "svelte";
   import BackendUrlUpdateField from "$lib/components/BackendUrlUpdateField.svelte";
   import BackendUrlChangeConfirmDialog from "$lib/components/BackendUrlChangeConfirmDialog.svelte";
@@ -15,7 +18,7 @@
   import { applyBackendUrlChange as applyApiUrlChange } from "$lib/backend/switchBackend";
   import LoginDialog from "./LoginDialog.svelte";
   import RegisterDialog from "./RegisterDialog.svelte";
-  import { backendCapabilities } from "$lib/backend/config";
+  import { backendCapabilities, backendCompatibility } from "$lib/backend";
 
   let { onAuthenticated } = $props<{
     onAuthenticated: () => void;
@@ -172,6 +175,29 @@
           </Button>
         {/if}
       </div>
+
+      {#if backendCompatibility.status === "server-outdated" || backendCompatibility.status === "client-outdated"}
+        <div
+          role="alert"
+          class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-card p-3 text-card-foreground"
+        >
+          <div
+            class="flex items-center justify-center size-8 rounded-lg bg-destructive/10 text-destructive shrink-0 mt-0.5"
+          >
+            <AlertTriangleIcon class="size-4" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-destructive">
+              {backendCompatibility.status === "server-outdated"
+                ? "Server Update Required"
+                : "Cadence Update Required"}
+            </p>
+            <p class="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+              {backendCompatibility.message}
+            </p>
+          </div>
+        </div>
+      {/if}
 
       {#if mode === "login"}
         <LoginDialog
