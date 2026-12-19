@@ -11,6 +11,7 @@
     Select as SelectRoot,
     SelectTrigger,
   } from "$lib/components/ui/select";
+  import { refreshBackendCapabilities } from "$lib/backend";
   import type { FilterType } from "$lib/stores/player.svelte";
   import { playerStore } from "$lib/stores/player.svelte";
   import {
@@ -19,6 +20,7 @@
     Plus as PlusIcon,
     Power as PowerIcon,
     PowerOff as PowerOffIcon,
+    Volume2 as Volume2Icon,
     X as XIcon,
   } from "@lucide/svelte";
   import { PullToRefresh } from "$lib/components";
@@ -56,9 +58,14 @@
   }
 
   async function refreshPresets() {
-    await playerStore.hydrateEqPresetsFromBackend().catch((error) => {
-      console.error("Failed to refresh EQ presets:", error);
-    });
+    await Promise.all([
+      refreshBackendCapabilities().catch((error) => {
+        console.error("Failed to refresh backend capabilities:", error);
+      }),
+      playerStore.hydrateEqPresetsFromBackend().catch((error) => {
+        console.error("Failed to refresh EQ presets:", error);
+      }),
+    ]);
   }
 </script>
 
@@ -73,8 +80,8 @@
       onToggle={() => playerStore.togglePureBypass()}
     >
       <p class="text-sm text-muted-foreground px-2 pb-1">
-        Bypasses EQ, pre-amp, and analyzer processing while keeping master
-        volume control active.
+        Bypasses volume normalization, EQ, pre-amp, and analyzer processing
+        while keeping master volume control active.
       </p>
     </SettingCard>
 
@@ -82,7 +89,46 @@
       class:opacity-50={playerStore.pureBypassEnabled}
       class:pointer-events-none={playerStore.pureBypassEnabled}
       aria-disabled={playerStore.pureBypassEnabled}
+      class="space-y-2"
     >
+      <div
+        class:opacity-60={!playerStore.volumeNormalizationSupported}
+        class:pointer-events-none={!playerStore.volumeNormalizationSupported}
+        aria-disabled={!playerStore.volumeNormalizationSupported}
+      >
+        <SettingCard
+          icon={Volume2Icon}
+          title="Volume Normalization"
+          enabled={playerStore.volumeNormalizationSupported &&
+            playerStore.volumeNormalizationEnabled}
+          onToggle={playerStore.pureBypassEnabled ||
+          !playerStore.volumeNormalizationSupported
+            ? undefined
+            : () => playerStore.toggleVolumeNormalization()}
+        >
+          <div class="px-2 pb-1 space-y-1">
+            {#if !playerStore.volumeNormalizationSupported}
+              <p class="text-sm text-muted-foreground">
+                Unavailable - this AudioStream server does not have ReplayGain
+                normalization enabled.
+              </p>
+            {:else}
+              <p class="text-sm text-muted-foreground">
+                Normalizes playback loudness across tracks using server
+                ReplayGain metadata with peak limiting.
+              </p>
+              {#if playerStore.currentTrackReplayGain?.trackGain !== undefined}
+                <p class="text-xs text-muted-foreground">
+                  Current track: {formatDb(
+                    playerStore.currentTrackReplayGain.trackGain,
+                  )}
+                </p>
+              {/if}
+            {/if}
+          </div>
+        </SettingCard>
+      </div>
+
       <SettingCard
         icon={AudioWaveformIcon}
         title="Equalizer"
@@ -278,9 +324,9 @@
                   >
                     <PlusIcon class="size-5 text-muted-foreground/50" />
                   </div>
-                  <span class="text-muted-foreground/50 font-medium"
-                    >Max Bands</span
-                  >
+                  <span class="text-muted-foreground/50 font-medium">
+                    Max Bands
+                  </span>
                   <span class="text-muted-foreground/50 text-[10px]">
                     {playerStore.maxBands}/{playerStore.maxBands} bands
                   </span>

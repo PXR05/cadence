@@ -953,6 +953,9 @@
           },
           "media": {
             "properties": {
+              "replayGain": {
+                "type": "boolean"
+              },
               "variantFormats": {
                 "items": {
                   "type": "string"
@@ -965,7 +968,8 @@
             },
             "required": [
               "variants",
-              "variantFormats"
+              "variantFormats",
+              "replayGain"
             ],
             "type": "object"
           },
@@ -5879,6 +5883,15 @@
               "maxLength": 32,
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "ticket",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6791,6 +6804,9 @@
                     },
                     "media": {
                       "properties": {
+                        "replayGain": {
+                          "type": "boolean"
+                        },
                         "variantFormats": {
                           "items": {
                             "type": "string"
@@ -6803,7 +6819,8 @@
                       },
                       "required": [
                         "variants",
-                        "variantFormats"
+                        "variantFormats",
+                        "replayGain"
                       ],
                       "type": "object"
                     },

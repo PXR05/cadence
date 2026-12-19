@@ -21,6 +21,7 @@ export type BackendCapabilityPath =
   | "media.streaming"
   | "media.images"
   | "media.streamTickets"
+  | "media.replayGain"
   | "uploads.file"
   | "uploads.remote"
   | "offline"

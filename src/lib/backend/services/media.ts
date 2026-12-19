@@ -79,6 +79,16 @@ function fetchDemoMedia(url: string, signal?: AbortSignal): Promise<Response> {
     : Promise.resolve(new Response(null, { status: 404 }));
 }
 
+export class StreamTicketAuthError extends Error {
+  constructor(
+    public readonly status: number,
+    statusText: string,
+  ) {
+    super(`Failed to get stream ticket: ${status} ${statusText}`.trim());
+    this.name = "StreamTicketAuthError";
+  }
+}
+
 export async function getStreamTicket(id: string): Promise<{
   ticket: string;
   expiresAt: number;
@@ -88,6 +98,9 @@ export async function getStreamTicket(id: string): Promise<{
     method: "POST",
   });
   if (!response.ok) {
+    if (response.status === 401) {
+      throw new StreamTicketAuthError(response.status, response.statusText);
+    }
     throw new Error(
       `Failed to get stream ticket: ${response.status} ${response.statusText}`,
     );

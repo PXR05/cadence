@@ -83,6 +83,18 @@ class TracksStore {
     return this._sourcesByIsrc.get(track.isrc) ?? [track];
   }
 
+  getTrackById(id: string): AudioFile | undefined {
+    const primary = this._tracks.find((track) => track.id === id);
+    if (primary) return primary;
+
+    for (const sources of this._sourcesByIsrc.values()) {
+      const match = sources.find((track) => track.id === id);
+      if (match) return match;
+    }
+
+    return undefined;
+  }
+
   private deduplicateArtists(artists: string): string {
     const artistList = splitArtistNames(artists)
     const uniqueArtists = Array.from(new Set(artistList));

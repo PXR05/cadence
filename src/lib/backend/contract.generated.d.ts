@@ -859,6 +859,7 @@ export interface components {
                 radio: boolean;
             };
             media: {
+                replayGain: boolean;
                 variantFormats: string[];
                 variants: boolean;
             };
@@ -2465,6 +2466,7 @@ export interface operations {
         parameters: {
             query?: {
                 format?: string;
+                ticket?: string;
             };
             header?: never;
             path: {
@@ -2968,6 +2970,7 @@ export interface operations {
                             radio: boolean;
                         };
                         media: {
+                            replayGain: boolean;
                             variantFormats: string[];
                             variants: boolean;
                         };

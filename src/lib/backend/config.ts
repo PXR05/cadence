@@ -8,7 +8,7 @@ import { demoMode } from "./demo-mode";
  */
 export const backendConfig: BackendConfig = {
   defaultBaseUrl:
-    import.meta.env.PUBLIC_API_URL || "https://audiostream.pxr.dpdns.org",
+    import.meta.env.PUBLIC_API_URL || "https://audiostream.pxr0.dev",
   auth: {
     mode: "cookie-or-bearer",
     credentials: "include",
@@ -41,6 +41,7 @@ export const backendConfig: BackendConfig = {
       streaming: true,
       images: true,
       streamTickets: !demoMode,
+      replayGain: false,
     },
     uploads: {
       file: !demoMode,

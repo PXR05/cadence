@@ -4,6 +4,7 @@ import { backendCapabilities } from "$lib/backend/config";
 import { demoMode } from "$lib/backend/demo-mode";
 import { setBackendSessionProvider } from "$lib/backend/client";
 import { getBackendUrl } from "$lib/backend/runtime.svelte";
+import { clearStreamTickets } from "$lib/utils/offline";
 import {
   changePassword as changeBackendPassword,
   getCurrentUser as fetchCurrentUser,
@@ -195,6 +196,7 @@ class AuthStore {
 
     this.userStore.clear();
     this.sessionIdStore.clear();
+    clearStreamTickets();
     this.user = null;
     this.sessionId = null;
 

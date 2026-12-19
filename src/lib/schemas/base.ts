@@ -5,6 +5,13 @@ import type {
   SchemaOutputMatchesContract,
 } from "./contract";
 
+export const ReplayGainSchema = v.object({
+  trackGain: v.optional(v.number()),
+  trackPeak: v.optional(v.number()),
+  albumGain: v.optional(v.number()),
+  albumPeak: v.optional(v.number()),
+});
+
 export const AudioMetadataSchema = v.object({
   title: v.optional(v.string()),
   artist: v.optional(v.string()),
@@ -17,6 +24,7 @@ export const AudioMetadataSchema = v.object({
   sampleRate: v.optional(v.number()),
   channels: v.optional(v.number()),
   format: v.optional(v.string()),
+  replayGain: v.optional(ReplayGainSchema),
 });
 
 export const AudioFileSchema = v.object({
@@ -35,6 +43,7 @@ export const AudioFileSchema = v.object({
   isrc: v.optional(v.string()),
 });
 
+export type ReplayGain = ContractSchemas["ReplayGain"];
 export type AudioMetadata = ContractSchemas["AudioMetadata"];
 export type AudioFile = v.InferOutput<typeof AudioFileSchema>;
 

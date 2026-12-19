@@ -6,8 +6,10 @@ import type {
 } from "./contract";
 
 export {
+  ReplayGainSchema,
   AudioMetadataSchema,
   AudioFileSchema,
+  type ReplayGain,
   type AudioMetadata,
   type AudioFile,
 } from "./base";

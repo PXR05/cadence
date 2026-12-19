@@ -1,9 +1,11 @@
 import { average } from "color.js";
+import { backendCapabilities } from "$lib/backend";
 import { demoMode } from "$lib/backend/demo-mode";
 import { hasDemoTrack } from "$lib/backend/demo/catalog";
 import {
   getStreamUrl,
   getTrackImageUrl as getImageUrl,
+  StreamTicketAuthError,
 } from "$lib/backend/services/media";
 import type { CarouselAPI } from "$lib/components/ui/carousel/context";
 import { createNestedLocalStorageState } from "./localStorage.svelte";
@@ -12,13 +14,11 @@ import Color from "colorjs.io";
 import { updateTrackColor } from "$lib/db/cache";
 import { fetchMediaUrl } from "$lib/backend/services/media";
 import { AudioEngine } from "./audioEngine";
-import type { AudioFile, PlaylistDetail } from "$lib/schemas";
+import type { AudioFile, PlaylistDetail, ReplayGain } from "$lib/schemas";
 import { resolvePlaybackSource } from "$lib/utils/trackSources";
 import { historyStore } from "./history.svelte";
 import { tracksStore } from "./tracks.svelte";
 import { authStore } from "./auth.svelte";
-import { nativeBridgeStore } from "./nativeBridge.svelte";
-import { PlayerNativeDomain } from "./playerNative.svelte";
 import { PlayerEqPresetSync } from "./playerEqPresetSync.svelte";
 import {
   createDefaultEqualizerState,
@@ -51,8 +51,32 @@ interface PersistedPlayerState {
   equalizerEnabled: boolean;
   preAmpDb: number;
   pureBypassEnabled: boolean;
+  volumeNormalizationEnabled: boolean;
   equalizerPresets: EqualizerPreset[];
   activeEqualizerPresetId: string | null;
+}
+
+function computeReplayGainLinear(replayGain?: ReplayGain): number {
+  if (
+    typeof replayGain?.trackGain !== "number" ||
+    !Number.isFinite(replayGain.trackGain)
+  ) {
+    return 1;
+  }
+
+  const gainDb = Math.max(-30, Math.min(30, replayGain.trackGain));
+  let linear = Math.pow(10, gainDb / 20);
+
+  if (
+    typeof replayGain.trackPeak === "number" &&
+    Number.isFinite(replayGain.trackPeak) &&
+    replayGain.trackPeak > 0 &&
+    linear * replayGain.trackPeak > 1
+  ) {
+    linear = 1 / replayGain.trackPeak;
+  }
+
+  return linear;
 }
 
 class PlayerState {
@@ -64,6 +88,8 @@ class PlayerState {
   private playerRef: HTMLAudioElement | null = $state(null);
   private isWebSourceChanging = false;
   private isStartingPlayback = false;
+  private isRecoveringStreamError = false;
+  private streamErrorRecoveryCount = 0;
   private webLoadRequestId = 0;
   private playRequestId = 0;
   private radioRequestId = 0;
@@ -73,6 +99,7 @@ class PlayerState {
     { api: CarouselAPI; handler: () => void }
   >();
   private currentBlobUrl: string | null = null;
+  private activeSourceTrack: AudioFile | null = $state(null);
   private cachedShuffledQueue: AudioFile[] | null = null;
   private mediaSessionHandlersInitialized = false;
 
@@ -89,6 +116,7 @@ class PlayerState {
       isMuted: false,
       volume: 1,
       currentTime: 0,
+      volumeNormalizationEnabled: false,
       ...createDefaultEqualizerState(),
     },
   );
@@ -117,28 +145,6 @@ class PlayerState {
       this.equalizerDomain.applyEqualizerPreset(activePresetId);
     },
     isAuthenticated: () => authStore.isAuthenticated,
-  });
-
-  private nativeDomain = new PlayerNativeDomain({
-    shouldUseNativePlayback: () => this.shouldUseNativePlayback(),
-    getRuntimeContext: () => ({
-      queueIndex: this.queueIndex,
-      queueLength: this.trackQueue.length,
-      trackId: this.currentTrack?.id ?? null,
-      playlistId: this.currentPlaylist?.id ?? null,
-    }),
-    getCurrentTrackId: () => this.currentTrack?.id ?? null,
-    applyNativeTiming: (positionSeconds?: number, durationSeconds?: number) =>
-      this.applyNativeTiming(positionSeconds, durationSeconds),
-    setIsPlaying: (isPlaying: boolean) => {
-      this.isPlaying = isPlaying;
-    },
-    setIsBuffering: (isBuffering: boolean) => {
-      this.isBuffering = isBuffering;
-    },
-    setMediaSessionPlaybackState: (state: MediaSessionPlaybackState) =>
-      this.setMediaSessionPlaybackState(state),
-    playNext: () => this.playNext(),
   });
 
   constructor() {
@@ -244,12 +250,6 @@ class PlayerState {
   }
   set volume(value: number) {
     this.persistedState.volume = value;
-
-    if (this.shouldUseNativePlayback()) {
-      this.nativeDomain.setVolume(value);
-      return;
-    }
-
     this.audioEngine.setVolume(value);
   }
 
@@ -261,7 +261,7 @@ class PlayerState {
   }
 
   get playbackPosition() {
-    if (this.shouldUseNativePlayback() || this.isWebSourceChanging) {
+    if (this.isWebSourceChanging) {
       return this.currentTime;
     }
     return this.playerRef?.currentTime ?? this.currentTime;
@@ -275,22 +275,6 @@ class PlayerState {
     return this.duration
       ? Math.min(1, Math.max(0, this.bufferedTime / this.duration))
       : 0;
-  }
-
-  get bitPerfectSupported() {
-    return nativeBridgeStore.info !== null;
-  }
-
-  get bitPerfectEnabled() {
-    return true;
-  }
-
-  get isBitPerfectActive() {
-    return this.shouldUseNativePlayback();
-  }
-
-  refreshBitPerfectSupport() {
-    nativeBridgeStore.refreshNativeInfo();
   }
 
   get isLoaded() {
@@ -348,6 +332,42 @@ class PlayerState {
     this.equalizerDomain.setPureBypassEnabled(value);
   }
 
+  get volumeNormalizationSupported(): boolean {
+    return backendCapabilities.media.replayGain;
+  }
+
+  get volumeNormalizationEnabled(): boolean {
+    return Boolean(this.persistedState.volumeNormalizationEnabled);
+  }
+  set volumeNormalizationEnabled(value: boolean) {
+    this.persistedState.volumeNormalizationEnabled = value;
+    this.syncNormalizationGain();
+  }
+
+  toggleVolumeNormalization() {
+    this.volumeNormalizationEnabled = !this.volumeNormalizationEnabled;
+  }
+
+  get currentTrackReplayGain(): ReplayGain | undefined {
+    const sourceId = this.activeSourceTrack?.id ?? this.currentTrack?.id;
+    const freshTrack = sourceId
+      ? tracksStore.getTrackById(sourceId)
+      : undefined;
+    return (
+      freshTrack?.metadata?.replayGain ??
+      this.activeSourceTrack?.metadata?.replayGain ??
+      this.currentTrack?.metadata?.replayGain
+    );
+  }
+
+  syncNormalizationGain() {
+    const linear =
+      this.volumeNormalizationSupported && this.volumeNormalizationEnabled
+        ? computeReplayGainLinear(this.currentTrackReplayGain)
+        : 1;
+    this.audioEngine.setNormalizationGain(linear);
+  }
+
   get equalizerPresets() {
     return this.equalizerDomain.equalizerPresets;
   }
@@ -372,12 +392,6 @@ class PlayerState {
       this.updateMediaSessionMetadata(this.currentTrack);
     }
 
-    if (this.shouldUseNativePlayback()) {
-      this.nativeDomain.initialize(this.volume, this.isMuted);
-      this.setMediaSessionPlaybackState(this.isPlaying ? "playing" : "paused");
-      return;
-    }
-
     this.audioEngine.initialize(
       player,
       this.equalizerBands,
@@ -385,6 +399,9 @@ class PlayerState {
       this.preAmpDb,
       this.pureBypassEnabled,
       this.volume,
+      this.volumeNormalizationSupported && this.volumeNormalizationEnabled
+        ? computeReplayGainLinear(this.currentTrackReplayGain)
+        : 1,
     );
 
     if (this.isMuted) {
@@ -412,6 +429,7 @@ class PlayerState {
     });
 
     this.playerRef.addEventListener("loadeddata", () => {
+      this.streamErrorRecoveryCount = 0;
       this.updateBufferedTime();
     });
 
@@ -420,12 +438,13 @@ class PlayerState {
     });
 
     this.playerRef.addEventListener("waiting", () => {
-      if (this.currentTrack && !this.shouldUseNativePlayback()) {
+      if (this.currentTrack) {
         this.isBuffering = true;
       }
     });
 
     this.playerRef.addEventListener("canplay", () => {
+      this.streamErrorRecoveryCount = 0;
       this.updateBufferedTime();
       if (!this.isWebSourceChanging && !this.isStartingPlayback) {
         this.isBuffering = false;
@@ -469,35 +488,53 @@ class PlayerState {
     });
 
     this.playerRef.addEventListener("error", async () => {
-      if (this.currentTrack && !this.shouldUseNativePlayback()) {
-        console.warn(
-          "Audio playback error encountered. Attempting stream ticket recovery...",
-        );
-        this.isBuffering = true;
-        try {
-          const savedTime = this.currentTime;
-          const audioUrl = await getAudioUrl(this.currentTrack.id, {
-            forceRefreshTicket: true,
-          });
-          if (this.playerRef && this.currentTrack) {
-            this.isWebSourceChanging = true;
-            this.playerRef.src = audioUrl;
-            this.playerRef.currentTime = savedTime;
-            this.playerRef.load();
-            if (this.isPlaying) {
-              await this.playerRef.play().catch(() => {
-                this.isBuffering = false;
-              });
-            }
-          } else {
-            this.isBuffering = false;
-          }
-        } catch (recoveryErr) {
-          this.isBuffering = false;
-          console.error("Audio stream ticket recovery failed:", recoveryErr);
-        }
-      } else {
+      if (
+        !this.currentTrack ||
+        !authStore.canAccessApp ||
+        this.isRecoveringStreamError ||
+        this.streamErrorRecoveryCount >= 1
+      ) {
         this.isBuffering = false;
+        if (this.streamErrorRecoveryCount >= 1) {
+          this.isPlaying = false;
+          this.setMediaSessionPlaybackState("paused");
+        }
+        return;
+      }
+
+      console.warn(
+        "Audio playback error encountered. Attempting stream ticket recovery...",
+      );
+      this.streamErrorRecoveryCount++;
+      this.isRecoveringStreamError = true;
+      this.isBuffering = true;
+      try {
+        const savedTime = this.currentTime;
+        const audioUrl = await getAudioUrl(this.currentTrack.id, {
+          forceRefreshTicket: true,
+        });
+        if (this.playerRef && this.currentTrack) {
+          this.isWebSourceChanging = true;
+          this.playerRef.src = audioUrl;
+          this.playerRef.currentTime = savedTime;
+          this.playerRef.load();
+          if (this.isPlaying) {
+            await this.playerRef.play().catch(() => {
+              this.isBuffering = false;
+            });
+          }
+        } else {
+          this.isBuffering = false;
+        }
+      } catch (recoveryErr) {
+        if (recoveryErr instanceof StreamTicketAuthError) {
+          await this.handleStreamAuthError();
+          return;
+        }
+        this.isBuffering = false;
+        console.error("Audio stream ticket recovery failed:", recoveryErr);
+      } finally {
+        this.isRecoveringStreamError = false;
       }
     });
 
@@ -510,21 +547,11 @@ class PlayerState {
       this.currentBlobUrl = null;
     }
 
-    if (this.shouldUseNativePlayback()) {
-      this.nativeDomain.cleanup();
-      return;
-    }
-
     this.audioEngine.cleanup();
   }
 
   toggleMute() {
     this.isMuted = !this.isMuted;
-
-    if (this.shouldUseNativePlayback()) {
-      this.nativeDomain.setMuted(this.isMuted);
-      return;
-    }
 
     if (this.playerRef) {
       this.playerRef.muted = this.isMuted;
@@ -660,27 +687,21 @@ class PlayerState {
     return this.equalizerDomain.canUseFrequency(frequency, excludeBandId);
   }
 
-  private shouldUseNativePlayback() {
-    return this.bitPerfectSupported;
-  }
+  private async handleStreamAuthError(): Promise<void> {
+    this.webLoadRequestId++;
+    this.playRequestId++;
+    this.isBuffering = false;
+    this.isWebSourceChanging = false;
+    this.isPlaying = false;
+    this.isStartingPlayback = false;
 
-  private applyNativeTiming(
-    positionSeconds?: number,
-    durationSeconds?: number,
-  ) {
-    if (
-      typeof durationSeconds === "number" &&
-      Number.isFinite(durationSeconds)
-    ) {
-      this.duration = Math.max(0, durationSeconds);
+    if (this.playerRef) {
+      this.playerRef.pause();
+      this.playerRef.removeAttribute("src");
     }
 
-    if (
-      typeof positionSeconds === "number" &&
-      Number.isFinite(positionSeconds)
-    ) {
-      this.currentTime = Math.max(0, positionSeconds);
-    }
+    this.setMediaSessionPlaybackState("paused");
+    await authStore.logout();
   }
 
   private updateBufferedTime() {
@@ -801,13 +822,13 @@ class PlayerState {
 
     this.initializeMediaSessionHandlers();
 
-    const usingNative = this.shouldUseNativePlayback();
-    const webRequestId = usingNative ? 0 : ++this.webLoadRequestId;
+    const webRequestId = ++this.webLoadRequestId;
 
+    this.streamErrorRecoveryCount = 0;
     this.isBuffering = true;
     this.bufferedTime = 0;
 
-    if (!usingNative && this.playerRef) {
+    if (this.playerRef) {
       this.isWebSourceChanging = true;
       if (resetProgress) {
         this.currentTime = 0;
@@ -821,15 +842,8 @@ class PlayerState {
         track,
         tracksStore.getSourcesForTrack(track),
       );
-
-      if (usingNative) {
-        this.updateMediaSessionMetadata(track);
-        this.nativeDomain.updateTrack(track, sourceTrack);
-        this.loadTrackColor(track).catch((error) => {
-          console.error("Failed to load track color:", error);
-        });
-        return;
-      }
+      this.activeSourceTrack = sourceTrack;
+      this.syncNormalizationGain();
 
       if (!this.playerRef) {
         this.isBuffering = false;
@@ -877,7 +891,11 @@ class PlayerState {
         console.error("Failed to load track color:", error);
       });
     } catch (error) {
-      if (usingNative || webRequestId === this.webLoadRequestId) {
+      if (error instanceof StreamTicketAuthError) {
+        await this.handleStreamAuthError();
+        return;
+      }
+      if (webRequestId === this.webLoadRequestId) {
         this.isWebSourceChanging = false;
         this.isBuffering = false;
       }
@@ -892,7 +910,7 @@ class PlayerState {
   }) {
     const { track, index, forceTrackReload = false } = opts || {};
     const requestId = ++this.playRequestId;
-    if (this.playerRef || this.shouldUseNativePlayback()) {
+    if (this.playerRef) {
       this.isStartingPlayback = true;
       try {
         await this.audioEngine.resumeContext();
@@ -946,7 +964,6 @@ class PlayerState {
         }
 
         if (
-          !this.shouldUseNativePlayback() &&
           this.playerRef &&
           this.playerRef.readyState < HTMLMediaElement.HAVE_FUTURE_DATA
         ) {
@@ -955,11 +972,6 @@ class PlayerState {
 
         this.isPlaying = true;
         this.setMediaSessionPlaybackState("playing");
-
-        if (this.shouldUseNativePlayback()) {
-          this.nativeDomain.play({ track, index }, this.currentTime);
-          return;
-        }
 
         try {
           await this.playerRef!.play();
@@ -986,7 +998,7 @@ class PlayerState {
   }
 
   private async retryWebPlayAfterLoad() {
-    if (!this.playerRef || this.shouldUseNativePlayback()) {
+    if (!this.playerRef) {
       return false;
     }
 
@@ -1029,13 +1041,6 @@ class PlayerState {
     this.playRequestId++;
     this.isStartingPlayback = false;
     this.isBuffering = false;
-
-    if (this.shouldUseNativePlayback()) {
-      this.isPlaying = false;
-      this.nativeDomain.pause(this.currentTime);
-      this.setMediaSessionPlaybackState("paused");
-      return;
-    }
 
     if (this.playerRef) {
       this.isPlaying = false;
@@ -1093,12 +1098,6 @@ class PlayerState {
   }
 
   seek(time: number) {
-    if (this.shouldUseNativePlayback()) {
-      this.currentTime = time;
-      this.nativeDomain.seek(time);
-      return;
-    }
-
     if (this.playerRef) {
       this.playerRef.currentTime = time;
       this.currentTime = time;
@@ -1305,18 +1304,17 @@ class PlayerState {
   resetContentState() {
     this.pause();
 
-    if (this.shouldUseNativePlayback()) {
-      this.nativeDomain.stop();
-    }
-
     this.clearQueue();
     this.currentTrack = null;
+    this.activeSourceTrack = null;
+    this.syncNormalizationGain();
     this.currentTime = 0;
     this.duration = 0;
     this.bufferedTime = 0;
     this.isBuffering = false;
     this.isWebSourceChanging = false;
     this.isStartingPlayback = false;
+    this.streamErrorRecoveryCount = 0;
     this.shuffledIndices = undefined;
     this.isShuffled = false;
     this.persistedState.trackColor = null;

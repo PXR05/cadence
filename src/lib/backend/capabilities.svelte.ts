@@ -36,6 +36,9 @@ function applyCapabilities(server: ServerCapabilities): void {
       manageItems: playlistsEnabled,
       reorder: playlistsEnabled,
     },
+    media: {
+      replayGain: Boolean(server.media?.replayGain) && !demoMode,
+    },
     uploads: {
       file: Boolean(server.uploads.file) && !demoMode,
       fileRequiresAdmin: Boolean(server.uploads.fileRequiresAdmin),
@@ -60,6 +63,7 @@ function applyCapabilities(server: ServerCapabilities): void {
     Object.assign(target.auth, updates.auth);
     Object.assign(target.library, updates.library);
     Object.assign(target.playlists, updates.playlists);
+    Object.assign(target.media, updates.media);
     Object.assign(target.uploads, updates.uploads);
     target.settingsSync = updates.settingsSync;
     Object.assign(target.remoteProviders.youtube, updates.remoteProviders.youtube);
@@ -76,6 +80,9 @@ export async function refreshBackendCapabilities(): Promise<BackendCapabilities>
     );
     applyCapabilities(server);
   } catch {
+    for (const target of [backendCapabilities, backendConfig.capabilities]) {
+      target.media.replayGain = false;
+    }
   }
   return backendCapabilities;
 }

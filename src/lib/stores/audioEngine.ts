@@ -3,6 +3,7 @@ import type { EqualizerBand } from "./playerEqualizer.svelte";
 export class AudioEngine {
   audioContext: AudioContext | null = null;
   sourceNode: MediaElementAudioSourceNode | null = null;
+  normalizationGainNode: GainNode | null = null;
   preAmpGainNode: GainNode | null = null;
   gainNode: GainNode | null = null;
   analyzerNode: AnalyserNode | null = null;
@@ -24,6 +25,7 @@ export class AudioEngine {
     preAmpDb: number,
     pureBypassEnabled: boolean,
     volume: number,
+    normalizationGain: number = 1,
   ) {
     this.equalizerBands = bands;
     this.equalizerEnabled = eqEnabled;
@@ -32,6 +34,7 @@ export class AudioEngine {
     this.audioContext = new AudioContext({ latencyHint: "playback" });
 
     this.sourceNode = this.audioContext.createMediaElementSource(player);
+    this.normalizationGainNode = this.audioContext.createGain();
     this.preAmpGainNode = this.audioContext.createGain();
     this.gainNode = this.audioContext.createGain();
     this.analyzerNode = this.audioContext.createAnalyser();
@@ -54,6 +57,7 @@ export class AudioEngine {
       return filter;
     });
 
+    this.setNormalizationGain(normalizationGain);
     this.setPreAmpDb(preAmpDb);
     this.gainNode.gain.value = Math.max(0, volume);
     this.reconnectAudioGraph();
@@ -63,6 +67,10 @@ export class AudioEngine {
     if (this.sourceNode) {
       this.sourceNode.disconnect();
       this.sourceNode = null;
+    }
+    if (this.normalizationGainNode) {
+      this.normalizationGainNode.disconnect();
+      this.normalizationGainNode = null;
     }
     if (this.preAmpGainNode) {
       this.preAmpGainNode.disconnect();
@@ -107,6 +115,26 @@ export class AudioEngine {
       this.frequencyDataBuffer as Uint8Array<ArrayBuffer>,
     );
     return this.frequencyDataBuffer;
+  }
+
+  setNormalizationGain(linearGain: number) {
+    const clamped = Math.max(
+      0.0001,
+      Math.min(10, Number.isFinite(linearGain) ? linearGain : 1),
+    );
+
+    if (this.normalizationGainNode && this.audioContext) {
+      const now = this.audioContext.currentTime;
+      this.normalizationGainNode.gain.cancelScheduledValues(now);
+      this.normalizationGainNode.gain.setValueAtTime(
+        this.normalizationGainNode.gain.value,
+        now,
+      );
+      this.normalizationGainNode.gain.exponentialRampToValueAtTime(
+        clamped,
+        now + 0.03,
+      );
+    }
   }
 
   setPreAmpDb(db: number) {
@@ -253,6 +281,7 @@ export class AudioEngine {
   private reconnectAudioGraph() {
     if (
       !this.sourceNode ||
+      !this.normalizationGainNode ||
       !this.preAmpGainNode ||
       !this.gainNode ||
       !this.analyzerNode ||
@@ -263,6 +292,9 @@ export class AudioEngine {
 
     try {
       this.sourceNode.disconnect();
+    } catch {}
+    try {
+      this.normalizationGainNode.disconnect();
     } catch {}
     try {
       this.preAmpGainNode.disconnect();
@@ -286,7 +318,8 @@ export class AudioEngine {
       return;
     }
 
-    this.sourceNode.connect(this.preAmpGainNode);
+    this.sourceNode.connect(this.normalizationGainNode);
+    this.normalizationGainNode.connect(this.preAmpGainNode);
     this.preAmpGainNode.connect(this.gainNode);
 
     let currentNode: AudioNode = this.gainNode;

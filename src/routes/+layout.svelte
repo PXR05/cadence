@@ -15,8 +15,8 @@
   import { tracksStore } from "$lib/stores/tracks.svelte";
   import { playlistsStore } from "$lib/stores/playlists.svelte";
   import { authStore } from "$lib/stores/auth.svelte";
-  import { nativeBridgeStore } from "$lib/stores/nativeBridge.svelte";
   import {
+    backendCapabilities,
     backendCompatibility,
     checkBackendCompatibility,
     dismissBackendCompatibilityNotice,
@@ -35,8 +35,13 @@
   let showSplash = $state(true);
   let updateWorker = $state<ServiceWorker | null>(null);
 
+  $effect(() => {
+    void backendCapabilities.media.replayGain;
+    void playerStore.currentTrackReplayGain;
+    playerStore.syncNormalizationGain();
+  });
+
   onMount(async () => {
-    nativeBridgeStore.refreshNativeInfo();
     void checkBackendCompatibility();
     void refreshBackendCapabilities();
 

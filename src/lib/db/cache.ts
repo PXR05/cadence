@@ -84,6 +84,9 @@ class CacheDatabase extends Dexie {
         ]);
       });
     }
+    this.version(6).stores({}).upgrade(async (transaction) => {
+      await transaction.table("metadata").delete("tracks_lastFetchedAt");
+    });
   }
 }
 

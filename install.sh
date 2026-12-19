@@ -333,4 +333,4 @@ fi
 printf '\nLogs:   cd %s && docker compose logs -f\n' "$target"
 printf 'Stop:   cd %s && docker compose down\n' "$target"
 printf 'Update: cd %s && docker compose pull && docker compose up -d\n' "$target"
-printf '\nDefault backend: https://audiostream.pxr.dpdns.org\n'
+printf '\nDefault backend: https://audiostream.pxr0.dev\n'

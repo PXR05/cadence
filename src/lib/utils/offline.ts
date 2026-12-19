@@ -2,6 +2,7 @@ import {
   fetchTrackStream,
   getStreamTicket,
   getStreamUrl,
+  StreamTicketAuthError,
 } from "$lib/backend/services/media";
 import { backendCapabilities } from "$lib/backend/config";
 import { demoMode } from "$lib/backend/demo-mode";
@@ -19,6 +20,10 @@ interface TicketInfo {
 
 const activeTickets = new Map<string, TicketInfo>();
 
+export function clearStreamTickets(): void {
+  activeTickets.clear();
+}
+
 export async function getOrFetchStreamTicket(
   trackId: string,
   forceRefresh = false,
@@ -35,6 +40,9 @@ export async function getOrFetchStreamTicket(
     activeTickets.set(trackId, data);
     return data.ticket;
   } catch (error) {
+    if (error instanceof StreamTicketAuthError) {
+      activeTickets.clear();
+    }
     console.error(`Failed to acquire stream ticket for ${trackId}:`, error);
     throw error;
   }
@@ -80,6 +88,9 @@ export async function getAudioUrl(
     const separator = baseUrl.includes("?") ? "&" : "?";
     return `${baseUrl}${separator}ticket=${encodeURIComponent(ticket)}`;
   } catch (error) {
+    if (error instanceof StreamTicketAuthError) {
+      throw error;
+    }
     console.warn(`Falling back to base stream URL for ${trackId}:`, error);
     return getStreamUrl(trackId);
   }

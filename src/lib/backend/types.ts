@@ -27,6 +27,7 @@ export interface BackendCapabilities {
     streaming: boolean;
     images: boolean;
     streamTickets: boolean;
+    replayGain: boolean;
   };
   uploads: {
     file: boolean;

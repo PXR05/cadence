@@ -8,7 +8,6 @@
   import { appearanceStore } from "$lib/stores/appearance.svelte";
   import { playerDetailMotionStore } from "$lib/stores/playerDetailMotion.svelte";
   import { playerStore } from "$lib/stores/player.svelte";
-  import { nativeBridgeStore } from "$lib/stores/nativeBridge.svelte";
 
   function lerp(start: number, end: number, progress: number): number {
     return start + (end - start) * progress;
@@ -48,7 +47,7 @@
       return `4.375rem`;
     }
 
-    return `${lerp(0, 4.375, navMotionProgress).toFixed(4)}rem - ${nativeBridgeStore.info?.navigation_bar_height ?? 0}px`;
+    return `${lerp(0, 4.375, navMotionProgress).toFixed(4)}rem`;
   });
 
   const navOpacity = $derived.by(() => {
@@ -74,7 +73,7 @@
     // const progress = playerDetailMotionStore.openProgress;
 
     // return `${100 * (1 - progress)}dvh - ${baseOffset * (1 - progress)}rem`;
-    return `100dvh - ${bgTopOffset}rem - ${nativeBridgeStore.info?.navigation_bar_height ?? 0}px`;
+    return `100dvh - ${bgTopOffset}rem`;
   });
 
   const bgInset = $derived(
@@ -84,15 +83,13 @@
 </script>
 
 <div class="flex flex-col gap-1.5 fixed bottom-0 left-0 right-0 z-50">
-  {#if !nativeBridgeStore.info}
-    <div
-      style="
+  <div
+    style="
       --h: {isTopRoute ? 5 : 2}rem;
       top: calc(-1*var(--h));
     "
-      class="md:hidden _bg _color absolute inset-0 -z-10"
-    ></div>
-  {/if}
+    class="md:hidden _bg _color absolute inset-0 -z-10"
+  ></div>
 
   <div
     class="absolute bottom-0 left-0 right-0 space-y-1.5
@@ -110,7 +107,7 @@
       top: -100dvh;
       left: 0;
       right: 0;
-      bottom: {nativeBridgeStore.info?.navigation_bar_height ?? 0}px;
+      bottom: 0;
       clip-path: inset(calc({bgTopInset}) {bgInset}rem {bgInset}rem {bgInset}rem round var(--radius-4xl));
       will-change: clip-path;
     "
@@ -141,7 +138,7 @@
         : ''}"
       style="
         will-change: transform, opacity;
-        transform: translate3d(0, calc({navTranslate}), 0);
+        transform: translate3d(0, {navTranslate}, 0);
         opacity: {navOpacity};
       "
     >
